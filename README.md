@@ -27,6 +27,12 @@ node --test
 
 With all four judges, every team gets a visit. When Asha leaves at 4:45 PM, teams 01 through 04 have all seen Dev and Noor. Only Kabir can give them a third review. Kabir has three slots before 5 PM, so one team must wait.
 
+Suppose Team 01 saw Asha and Noor earlier. Dev can now take Team 01. That leaves Kabir's three slots for teams 02, 03, and 04, and all eight teams finish by 5 PM. Run this comparison with:
+
+```sh
+node --test --test-name-pattern="Dev can give Team 01"
+```
+
 To try a different schedule, edit [the sample event](examples/final-round.json). Adding a fourth start time of `17:00` lets Kabir finish the last review at 5:05 PM.
 
 ## How scheduling works
