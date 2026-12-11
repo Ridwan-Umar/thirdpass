@@ -2,7 +2,20 @@
 
 ThirdPass schedules judging visits for hackathons. This first example covers the final round of an eight-team event. Each team has already met two judges and needs five minutes with a third.
 
-## Try the example
+## Run the organizer dashboard
+
+From the repository root with Node.js 20.19+ and npm installed, run:
+
+```sh
+npm ci
+npm start
+```
+
+Open [the local organizer dashboard](http://127.0.0.1:4317). The React screen calls the Express API to recalculate assignments with the same scheduler as the command-line example.
+
+Choose a judge to simulate an absence. Compare the original plan with a five-minute extension, or rehearse swapping the second visits for teams 04 and 08 before judging starts. Each scenario shows the judge and time for every final visit.
+
+## Run the command-line example
 
 From the repository root, run these commands with Node.js 20 or newer.
 

@@ -1,0 +1,18 @@
+{
+  "name": "thirdpass",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/main.jsx --bundle --minify --outdir=dist",
+    "prestart": "npm run build",
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
