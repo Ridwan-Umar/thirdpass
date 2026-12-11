@@ -1,0 +1,14 @@
+{
+  "startTimes": ["16:45", "16:50", "16:55"],
+  "judges": ["Asha", "Kabir", "Dev", "Noor"],
+  "teams": [
+    { "id": "01", "previousJudges": ["Dev", "Noor"] },
+    { "id": "02", "previousJudges": ["Noor", "Dev"] },
+    { "id": "03", "previousJudges": ["Noor", "Dev"] },
+    { "id": "04", "previousJudges": ["Dev", "Noor"] },
+    { "id": "05", "previousJudges": ["Asha", "Kabir"] },
+    { "id": "06", "previousJudges": ["Kabir", "Asha"] },
+    { "id": "07", "previousJudges": ["Kabir", "Asha"] },
+    { "id": "08", "previousJudges": ["Asha", "Kabir"] }
+  ]
+}
