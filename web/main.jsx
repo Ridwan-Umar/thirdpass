@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { Events } from './events.jsx';
 
 const plans = [
   ['original', 'Original schedule', 'Finish by 5:00 PM.'],
@@ -46,7 +47,7 @@ function Results({ data, absent }) {
   </>;
 }
 
-function App() {
+function Rehearsal() {
   const [absent, setAbsent] = useState('Asha');
   const [plan, setPlan] = useState('original');
   const [judges, setJudges] = useState([]);
@@ -73,9 +74,7 @@ function App() {
     return () => controller.abort();
   }, [query, attempt]);
 
-  return <>
-    <header><div className="bar"><span className="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>ThirdPass</span><span className="section-label">Organizer workspace</span></div></header>
-    <main>
+  return <main>
       <div className="intro"><p className="kicker">Sample expo / Final round</p><h1>Judging rehearsal</h1>
         <p>Each team needs five minutes with a third judge. See who can finish when someone leaves.</p></div>
       <div className="layout">
@@ -95,8 +94,20 @@ function App() {
           : result?.query === query ? <Results data={result.data} absent={absent}/>
           : <p role="status">Calculating assignments…</p>}</div>
       </div>
-    </main>
-  </>;
+    </main>;
+}
+
+function App() {
+  const [route, setRoute] = useState(() => location.hash.slice(1));
+  useEffect(() => {
+    const change = () => setRoute(location.hash.slice(1));
+    window.addEventListener('hashchange',change);
+    return () => window.removeEventListener('hashchange',change);
+  }, []);
+  const events = route === 'events' || route.startsWith('events/');
+  return <><header><div className="bar"><span className="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>ThirdPass</span>
+    <nav aria-label="Organizer workspace"><a href="#events" aria-current={events ? 'page' : undefined}>Events</a><a href="#rehearsal" aria-current={!events ? 'page' : undefined}>Sample rehearsal</a></nav>
+  </div></header>{events ? <Events route={route}/> : <Rehearsal/>}</>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

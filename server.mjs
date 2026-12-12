@@ -1,11 +1,15 @@
 import express from 'express';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { eventRoutes } from './src/events-api.mjs';
 import { fileURLToPath } from 'node:url';
 import { scheduleFinalRound } from './src/schedule.mjs';
 
 const event = JSON.parse(readFileSync(new URL('./examples/final-round.json', import.meta.url), 'utf8'));
 const app = express();
 app.disable('x-powered-by');
+const envFile = fileURLToPath(new URL('./.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+app.use('/api/events', eventRoutes(process.env.DATABASE_URL));
 
 app.get('/api/rehearsal', (req, res) => {
   const { absent = '', plan = 'original' } = req.query;
@@ -39,4 +43,4 @@ app.get('/api/rehearsal', (req, res) => {
 app.use('/assets', express.static(fileURLToPath(new URL('./dist/', import.meta.url))));
 app.get('/', (_req, res) => res.sendFile(fileURLToPath(new URL('./web/index.html', import.meta.url))));
 const port = Number(process.env.PORT || 4317);
-app.listen(port, '127.0.0.1', () => console.log(`ThirdPass is running at http://127.0.0.1:${port}`));
+const server = app.listen(port, '127.0.0.1', () => console.log(`ThirdPass is running at http://127.0.0.1:${server.address().port}`));

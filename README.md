@@ -1,6 +1,6 @@
 # ThirdPass
 
-ThirdPass schedules judging visits for hackathons. This first example covers the final round of an eight-team event. Each team has already met two judges and needs five minutes with a third.
+ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. The separate sample rehearsal demonstrates final-round matching with eight teams.
 
 ## Run the organizer dashboard
 
@@ -14,6 +14,23 @@ npm start
 Open [the local organizer dashboard](http://127.0.0.1:4317). The React screen calls the Express API to recalculate assignments with the same scheduler as the command-line example.
 
 Choose a judge to simulate an absence. Compare the original plan with a five-minute extension, or rehearse swapping the second visits for teams 04 and 08 before judging starts. Each scenario shows the judge and time for every final visit.
+
+## Save a judging event
+
+On Windows with PostgreSQL installed under Program Files, run the following from PowerShell before starting the dashboard:
+
+```powershell
+.\scripts\start-local-db.ps1
+npm start
+```
+
+The script initializes a separate PostgreSQL cluster in `.local/pgdata`, listens on loopback port 55437 and writes its generated connection string to `.env`. Run the same script after a reboot to start that cluster again. Both paths are Git-ignored.
+
+Alternatively, set `DATABASE_URL` in the environment or in a project-root `.env` to a dedicated PostgreSQL database. The application creates its tables on the first request to the events API. Restart the app after changing the connection string.
+
+Open **Events → Create event**, set the date, judging window, minutes per visit, and reviews per team. Add roster rows manually or use the downloadable CSV template. The file uses a header of `type,name,from,until`. Team rows leave both time fields empty. Judge rows accept a single availability window on the event date in 24-hour local time. A blank limit uses the corresponding event boundary.
+
+Review the roster before saving. A bad import leaves the draft roster intact. The event and roster are committed together, and the event has its own link for reopening after a refresh or restart. Full-round scheduling for these saved events is the next milestone.
 
 ## Run the command-line example
 

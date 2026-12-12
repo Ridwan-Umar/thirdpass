@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS events (
+  id uuid PRIMARY KEY,
+  name text NOT NULL,
+  event_date date NOT NULL,
+  starts_at time NOT NULL,
+  ends_at time NOT NULL CHECK (ends_at > starts_at),
+  reviews integer NOT NULL CHECK (reviews > 0),
+  minutes integer NOT NULL CHECK (minutes > 0),
+  request_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS teams (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id uuid NOT NULL REFERENCES events ON DELETE CASCADE,
+  name text NOT NULL,
+  position integer NOT NULL,
+  UNIQUE (event_id, name)
+);
+CREATE TABLE IF NOT EXISTS judges (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id uuid NOT NULL REFERENCES events ON DELETE CASCADE,
+  name text NOT NULL,
+  available_from time NOT NULL,
+  available_until time NOT NULL CHECK (available_until > available_from),
+  position integer NOT NULL,
+  UNIQUE (event_id, name)
+);
