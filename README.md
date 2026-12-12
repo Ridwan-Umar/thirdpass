@@ -30,7 +30,19 @@ Alternatively, set `DATABASE_URL` in the environment or in a project-root `.env`
 
 Open **Events → Create event**, set the date, judging window, minutes per visit, and reviews per team. Add roster rows manually or use the downloadable CSV template. The file uses a header of `type,name,from,until`. Team rows leave both time fields empty. Judge rows accept a single availability window on the event date in 24-hour local time. A blank limit uses the corresponding event boundary.
 
-Review the roster before saving. A bad import leaves the draft roster intact. The event and roster are committed together, and the event has its own link for reopening after a refresh or restart. Full-round scheduling for these saved events is the next milestone.
+Review the roster before saving. A bad import leaves the draft roster intact. The event and roster are committed together, and the event has its own link for reopening after a refresh or restart.
+
+## Generate the event schedule
+
+Open a saved event and select **Generate schedule**. The timetable shows the start and end of every visit, its team, its judge, and which visit it is for that team. Filter by team to follow its path. When the roster cannot cover all requested visits, expand the shortfall summary to see which teams need more reviews. PostgreSQL stores the visits. Refreshing the event or submitting the request twice returns the same schedule.
+
+Visits start on a grid anchored to the event start and have the configured duration. A judge must be available throughout a visit. Each team is available throughout the event, sees a given judge at most once, and can meet only one judge at a time. Visit numbers follow each team's own chronology. Teams can progress at different times.
+
+The objective is to fit as many requested visits as possible and distribute them evenly among teams. The scheduler first chooses usable judge/time pairs. Each judge can see at most as many distinct teams as there are teams, and a time slot can host at most that many visits. If a chronological pass fills the request, the selection is complete. Otherwise a maximum-flow calculation finds the largest set of pairs under these limits.
+
+The next step assigns a team to every selected pair using bipartite edge coloring. Judges and time slots are the two sets of vertices, and a team is a color. Reusing a color at either end would repeat a judge or double-book a team. Alternating paths allow assignments to move while preserving those rules. A final balancing step keeps the team totals within one visit of each other. No team exceeds the requested count.
+
+The full-event tests compare coverage against a separate exhaustive solver on 1,944 small configurations. A larger fixture exercises 180 teams, 24 judges and 540 visits.
 
 ## Run the command-line example
 
@@ -52,7 +64,7 @@ node --test --test-name-pattern="Dev can give Team 01"
 
 To try a different schedule, edit [the sample event](examples/final-round.json). Adding a fourth start time of `17:00` lets Kabir finish the last review at 5:05 PM.
 
-## How scheduling works
+## How the final-round rehearsal works
 
 The scheduler matches teams to open judge/time slots. A team can use a slot if it has never met that judge. When all eligible slots are taken, the scheduler tries moving an earlier team to another eligible slot. This finds the maximum number of final visits for the supplied times and judges.
 

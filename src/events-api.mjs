@@ -3,10 +3,34 @@ import pg from 'pg';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { uuid, validateEvent } from './event-input.mjs';
+import { scheduleEvent } from './event-schedule.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
   to_char(starts_at,'HH24:MI') AS start, to_char(ends_at,'HH24:MI') AS end, reviews, minutes`;
+
+async function loadEvent(db, id, lock = false) {
+  const event = (await db.query(`SELECT ${fields} FROM events WHERE id=$1${lock ? ' FOR UPDATE' : ''}`, [id])).rows[0];
+  if (!event) return null;
+  const { rows } = await db.query(`SELECT 'team' AS type, name, NULL AS from_time, NULL AS until_time, position FROM teams WHERE event_id=$1
+    UNION ALL SELECT 'judge', name, to_char(available_from,'HH24:MI'), to_char(available_until,'HH24:MI'), position FROM judges WHERE event_id=$1 ORDER BY position`, [id]);
+  return { ...event, roster: rows.map(row => row.type === 'team' ? { type: row.type, name: row.name } :
+    { type: row.type, name: row.name, from: row.from_time, until: row.until_time }) };
+}
+
+async function readSchedule(db, event) {
+  const header = await db.query('SELECT generated_at FROM event_schedules WHERE event_id=$1', [event.id]);
+  if (!header.rowCount) return null;
+  const { rows: visits } = await db.query(`SELECT v.id, t.name AS team, j.name AS judge, round,
+    to_char(v.starts_at,'HH24:MI') AS start, to_char(v.ends_at,'HH24:MI') AS end
+    FROM judging_visits v JOIN teams t ON t.id=v.team_id JOIN judges j ON j.id=v.judge_id
+    WHERE v.event_id=$1 ORDER BY v.starts_at, j.position`, [event.id]);
+  const counts = new Map(event.roster.filter(r => r.type === 'team').map(team => [team.name, 0]));
+  for (const visit of visits) counts.set(visit.team, counts.get(visit.team) + 1);
+  const shortfalls = Array.from(counts, ([team, assigned]) => ({ team, assigned, missing: event.reviews - assigned }))
+    .filter(row => row.missing > 0);
+  return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls };
+}
 
 export function eventRoutes(connectionString) {
   const router = express.Router();
@@ -31,15 +55,46 @@ export function eventRoutes(connectionString) {
       FROM events e ORDER BY created_at DESC, id`);
     res.json(rows);
   });
-  router.get('/:id', async (req, res) => {
-    const id = req.params.id;
+  router.param('id', (_req, res, next, id) => {
     if (!uuid.test(id)) return res.status(400).json({ error: 'Invalid event ID.' });
-    const event = (await pool.query(`SELECT ${fields} FROM events WHERE id=$1`, [id])).rows[0];
+    next();
+  });
+  router.get('/:id', async (req, res) => {
+    const event = await loadEvent(pool, req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });
-    const { rows } = await pool.query(`SELECT 'team' AS type, name, NULL AS from_time, NULL AS until_time, position FROM teams WHERE event_id=$1
-      UNION ALL SELECT 'judge', name, to_char(available_from,'HH24:MI'), to_char(available_until,'HH24:MI'), position FROM judges WHERE event_id=$1 ORDER BY position`, [id]);
-    res.json({ ...event, roster: rows.map(row => row.type === 'team' ? { type: row.type, name: row.name } :
-      { type: row.type, name: row.name, from: row.from_time, until: row.until_time }) });
+    res.json(event);
+  });
+  router.get('/:id/schedule', async (req, res) => {
+    const event = await loadEvent(pool, req.params.id);
+    if (!event) return res.status(404).json({ error: 'Event not found.' });
+    res.json({ schedule: await readSchedule(pool, event) });
+  });
+  router.post('/:id/schedule', async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const event = await loadEvent(client, req.params.id, true);
+      if (!event) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Event not found.' });
+      }
+      const header = await client.query('INSERT INTO event_schedules (event_id) VALUES ($1) ON CONFLICT DO NOTHING', [event.id]);
+      if (header.rowCount) {
+        const { visits } = scheduleEvent(event);
+        await client.query(`INSERT INTO judging_visits (event_id, team_id, judge_id, round, starts_at, ends_at)
+          SELECT $1, t.id, j.id, v.round, v.start_time, v.end_time
+          FROM jsonb_to_recordset($2::jsonb) AS v(team text, judge text, round int, start_time time, end_time time)
+          JOIN teams t ON t.event_id=$1 AND t.name=v.team
+          JOIN judges j ON j.event_id=$1 AND j.name=v.judge`, [event.id, JSON.stringify(visits.map(v =>
+            ({ team:v.team, judge:v.judge, round:v.round, start_time:v.start, end_time:v.end })))]);
+      }
+      const schedule = await readSchedule(client, event);
+      await client.query('COMMIT');
+      res.status(header.rowCount ? 201 : 200).json({ schedule });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
   });
   router.post('/', express.json({ limit: '2mb' }), async (req, res) => {
     let event;

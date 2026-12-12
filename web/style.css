@@ -66,6 +66,9 @@ time, .waiting { font-size: .78rem; white-space: nowrap; }
 .roster-scroll { overflow-x:auto; }
 .events caption { text-align:left; font-weight:650; }
 .events .text-action { padding:4px 6px; font-size:.8rem; }
+.event-schedule { margin-bottom:16px; }
+.schedule-filter { display:block; max-width:250px; margin-block:14px; font-weight:600; font-size:.86rem; }
+.event-schedule summary { cursor:pointer; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; gap: 12px; }
   .controls fieldset { margin-top: 14px; }

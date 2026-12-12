@@ -18,6 +18,57 @@ function Roster({ rows, start, end, remove }) {
   </table></div>;
 }
 
+function EventSchedule({ event }) {
+  const [schedule, setSchedule] = useState(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const [team, setTeam] = useState('');
+  const [page, setPage] = useState(0);
+  const [reload, setReload] = useState(0);
+  const path = '/' + event.id + '/schedule';
+  useEffect(() => {
+    const controller = new AbortController();
+    setBusy(true);
+    setError('');
+    request(path, {signal:controller.signal}).then(data => setSchedule(data.schedule))
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setBusy(false); });
+    return () => controller.abort();
+  }, [path, reload]);
+  async function generate() {
+    setBusy(true);
+    try {
+      setSchedule((await request(path, { method:'POST' })).schedule);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  const teams = event.roster.filter(row => row.type === 'team');
+  const visits = schedule?.visits.filter(visit => !team || visit.team === team) ?? [];
+  const pageSize = 30;
+  return <section className="panel event-schedule"><h2>Judging schedule</h2>
+    {error ? <div role="alert">{error} <button onClick={() => setReload(n => n + 1)}>Retry</button></div>
+      : busy ? <p role="status">Opening schedule…</p>
+      : !schedule ? <><p>Assign up to {event.reviews} distinct judges per team between {event.start} and {event.end}.</p>
+        <div className="actions"><button className="primary" onClick={generate}>Generate schedule</button></div></>
+      : <>
+        <div className="metrics"><div><span>Visits scheduled</span><strong>{schedule.visits.length}<small> / {schedule.requested}</small></strong></div>
+          <div><span>Teams fully scheduled</span><strong>{teams.length - schedule.shortfalls.length}<small> / {teams.length}</small></strong></div>
+          <div><span>Missing reviews</span><strong>{schedule.requested - schedule.visits.length}</strong></div></div>
+        {schedule.shortfalls.length > 0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length === 1 ? 'team needs' : 'teams need'} more visits than this roster and judging window allow.</summary>
+          <ul>{schedule.shortfalls.map(row => <li key={row.team}>{row.team} · {row.assigned} scheduled · {row.missing} missing</li>)}</ul></details>}
+        <label className="schedule-filter">Filter by team<select value={team} onChange={e => {setTeam(e.target.value);setPage(0);}}>
+          <option value="">All teams</option>{teams.map(row => <option key={row.name}>{row.name}</option>)}</select></label>
+        {visits.length ? <div className="roster-scroll"><table><caption>Visits in start-time order</caption>
+          <thead><tr><th>Time</th><th>Team</th><th>Judge</th><th>Visit</th></tr></thead>
+          <tbody>{visits.slice(page * pageSize, (page + 1) * pageSize).map(visit => <tr key={visit.id}>
+            <td>{visit.start}–{visit.end}</td><th scope="row">{visit.team}</th><td>{visit.judge}</td><td>{visit.round}</td></tr>)}</tbody></table></div> :
+          <p>No visits scheduled{team ? ' for ' + team : ''}.</p>}
+        {visits.length > pageSize && <div className="actions"><button disabled={page===0} onClick={() => setPage(page-1)}>Previous</button>
+          <span>Page {page+1} of {Math.ceil(visits.length/pageSize)}</span><button disabled={(page+1)*pageSize>=visits.length} onClick={() => setPage(page+1)}>Next</button></div>}
+      </>}
+  </section>;
+}
+
 const template = 'data:text/csv;charset=utf-8,' + encodeURIComponent('type,name,from,until\r\nteam,Team 01,,\r\njudge,Asha,,\r\n');
 
 function NewEvent() {
@@ -97,6 +148,7 @@ function SavedEvents({ id }) {
   if (error) return <main className="events"><div className="intro"><a href="#events">Events</a><h1>Could not open events</h1><p role="alert">{error}</p></div><button onClick={() => setAttempt(n => n+1)}>Retry</button></main>;
   if (!data) return <main><p role="status">Opening events…</p></main>;
   if (id) return <main className="events"><div className="intro"><a href="#events">← Events</a><h1>{data.name}</h1><p>{data.date} · {data.start} – {data.end} · {data.minutes} minutes per visit · {data.reviews} reviews per team</p></div>
+    <EventSchedule event={data}/>
     <section className="panel"><Roster rows={data.roster} start={data.start} end={data.end}/></section></main>;
   return <main className="events"><div className="intro"><h1>Your events</h1></div>
     <div className="actions"><a className="primary" href="#events/new">Create event</a></div>

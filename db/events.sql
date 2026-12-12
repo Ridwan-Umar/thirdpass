@@ -25,3 +25,21 @@ CREATE TABLE IF NOT EXISTS judges (
   position integer NOT NULL,
   UNIQUE (event_id, name)
 );
+CREATE TABLE IF NOT EXISTS event_schedules (
+  event_id uuid PRIMARY KEY REFERENCES events ON DELETE CASCADE,
+  generated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS judging_visits (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id uuid NOT NULL REFERENCES event_schedules ON DELETE CASCADE,
+  team_id bigint NOT NULL REFERENCES teams ON DELETE CASCADE,
+  judge_id bigint NOT NULL REFERENCES judges ON DELETE CASCADE,
+  round integer NOT NULL CHECK (round > 0),
+  starts_at time NOT NULL,
+  ends_at time NOT NULL CHECK (ends_at > starts_at),
+  UNIQUE (team_id, judge_id),
+  UNIQUE (team_id, round),
+  UNIQUE (team_id, starts_at),
+  UNIQUE (judge_id, starts_at)
+);
+CREATE INDEX IF NOT EXISTS judging_visits_event_time ON judging_visits(event_id, starts_at);
