@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { uuid, validateEvent } from './event-input.mjs';
 import { scheduleEvent } from './event-schedule.mjs';
+import { portalRoutes } from './portals.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
@@ -22,7 +23,8 @@ async function readSchedule(db, event) {
   const header = await db.query('SELECT generated_at FROM event_schedules WHERE event_id=$1', [event.id]);
   if (!header.rowCount) return null;
   const { rows: visits } = await db.query(`SELECT v.id, t.name AS team, j.name AS judge, round,
-    to_char(v.starts_at,'HH24:MI') AS start, to_char(v.ends_at,'HH24:MI') AS end
+    to_char(v.starts_at,'HH24:MI') AS start, to_char(v.ends_at,'HH24:MI') AS end,
+    v.completed_at AS "completedAt", v.delayed_at AS "delayedAt"
     FROM judging_visits v JOIN teams t ON t.id=v.team_id JOIN judges j ON j.id=v.judge_id
     WHERE v.event_id=$1 ORDER BY v.starts_at, j.position`, [event.id]);
   const counts = new Map(event.roster.filter(r => r.type === 'team').map(team => [team.name, 0]));
@@ -32,7 +34,7 @@ async function readSchedule(db, event) {
   return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls };
 }
 
-export function eventRoutes(connectionString) {
+export function eventRoutes(connectionString, notify = () => {}) {
   const router = express.Router();
   const pool = connectionString ? new pg.Pool({ connectionString, connectionTimeoutMillis: 3000 }) : null;
   pool?.on('error', () => console.error('An idle PostgreSQL connection closed unexpectedly.'));
@@ -55,6 +57,7 @@ export function eventRoutes(connectionString) {
       FROM events e ORDER BY created_at DESC, id`);
     res.json(rows);
   });
+  router.use('/portal', portalRoutes(pool, notify));
   router.param('id', (_req, res, next, id) => {
     if (!uuid.test(id)) return res.status(400).json({ error: 'Invalid event ID.' });
     next();
@@ -63,6 +66,13 @@ export function eventRoutes(connectionString) {
     const event = await loadEvent(pool, req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });
     res.json(event);
+  });
+  router.get('/:id/links', async (req, res) => {
+    res.set('Cache-Control','no-store');
+    const { rows } = await pool.query(`SELECT 'team' AS role,name,portal_key AS token,position FROM teams WHERE event_id=$1
+      UNION ALL SELECT 'judge',name,portal_key,position FROM judges WHERE event_id=$1 ORDER BY position`, [req.params.id]);
+    if (!rows.length) return res.status(404).json({error:'Event not found.'});
+    res.json({links:rows.map(({position,...link})=>link), origin:process.env.PORTAL_ORIGIN || null});
   });
   router.get('/:id/schedule', async (req, res) => {
     const event = await loadEvent(pool, req.params.id);
@@ -90,6 +100,7 @@ export function eventRoutes(connectionString) {
       }
       const schedule = await readSchedule(client, event);
       await client.query('COMMIT');
+      if (header.rowCount) notify(event.id);
       res.status(header.rowCount ? 201 : 200).json({ schedule });
     } catch (error) {
       await client.query('ROLLBACK');

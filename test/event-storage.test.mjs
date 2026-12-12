@@ -62,8 +62,38 @@ test('events persist across restarts and concurrent retries commit one roster', 
   assert.deepEqual(await (await fetch(api+'/'+input.id)).json(), input);
   assert.equal((await fetch(api+'/'+invalid.id)).status,404);
   assert.deepEqual((await (await fetch(scheduleUrl())).json()).schedule,schedule);
+  const linkList = await (await fetch(api+'/'+input.id+'/links')).json();
+  const judgeKey = linkList.links.find(link=>link.role==='judge').token;
+  const teamKey = linkList.links.find(link=>link.role==='team').token;
+  const portal = (token, suffix='', method='GET') => fetch(api+'/portal'+suffix, {
+    method, headers:{Authorization:'Bearer '+token}
+  });
+  const visitId = schedule.visits[0].id;
+  const action = '/visits/'+visitId;
+  assert.equal((await portal(randomUUID())).status,401);
+  assert.equal((await portal(teamKey,action+'/complete','POST')).status,403);
+  assert.equal((await portal(judgeKey,action+'/delay','POST')).status,200);
+  const other = {...input,id:randomUUID(),name:'Other event'};
+  assert.equal((await post(other)).status,201);
+  const otherLinks = await (await fetch(api+'/'+other.id+'/links')).json();
+  const otherJudge = otherLinks.links.find(row=>row.role==='judge').token;
+  assert.deepEqual((await (await portal(otherJudge)).json()).visits,[]);
+  assert.equal((await portal(otherJudge,action+'/complete','POST')).status,404);
+  const completed = await Promise.all([portal(judgeKey,action+'/complete','POST'),portal(judgeKey,action+'/complete','POST')]);
+  assert.deepEqual(completed.map(response=>response.status),[200,200]);
+  const [first,second] = await Promise.all(completed.map(response=>response.json()));
+  assert.ok(first.completedAt);
+  assert.equal(first.completedAt,second.completedAt);
+  await stop();
+  api = await start();
+  for (const token of [judgeKey,teamKey]) {
+    const view = await (await portal(token)).json();
+    assert.equal(view.visits.length,1);
+    assert.equal(view.visits[0].completedAt,first.completedAt);
+    assert.equal(view.visits[0].tableNumber,1);
+  }
   assert.equal((await fetch(api+'/'+invalid.id+'/schedule',{method:'POST'})).status,404);
   const list = await (await fetch(api)).json();
-  assert.equal(list.length,1);
+  assert.equal(list.length,2);
   assert.deepEqual([list[0].teams,list[0].judges],[1,1]);
 });

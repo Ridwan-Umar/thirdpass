@@ -43,3 +43,9 @@ CREATE TABLE IF NOT EXISTS judging_visits (
   UNIQUE (judge_id, starts_at)
 );
 CREATE INDEX IF NOT EXISTS judging_visits_event_time ON judging_visits(event_id, starts_at);
+ALTER TABLE judges ADD COLUMN IF NOT EXISTS portal_key uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS portal_key uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS judges_portal_key ON judges(portal_key);
+CREATE UNIQUE INDEX IF NOT EXISTS teams_portal_key ON teams(portal_key);
+ALTER TABLE judging_visits ADD COLUMN IF NOT EXISTS completed_at timestamptz;
+ALTER TABLE judging_visits ADD COLUMN IF NOT EXISTS delayed_at timestamptz;
