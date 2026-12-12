@@ -1,5 +1,6 @@
 import express from 'express';
 import { uuid } from './event-input.mjs';
+import { liveTopic } from './live.mjs';
 
 export async function identifyPortal(db, token) {
   if (!token || !uuid.test(token)) return null;
@@ -32,7 +33,14 @@ export function portalRoutes(db, notify) {
         v.completed_at AS "completedAt", v.delayed_at AS "delayedAt"
       FROM judging_visits v JOIN tables t ON t.id=v.team_id JOIN judges j ON j.id=v.judge_id
       WHERE v.event_id=$1 AND ${owner}=$2 ORDER BY v.starts_at`, [person.event_id,person.id]);
-    res.json({name:person.name,role:person.role,event,visits});
+    let tableNumber = null;
+    if (person.role === 'team') {
+      const result = await db.query(`SELECT count(*)::int AS number FROM teams WHERE event_id=$1
+        AND position <= (SELECT position FROM teams WHERE id=$2)`, [person.event_id,person.id]);
+      tableNumber = result.rows[0].number;
+    }
+    res.set('X-Live-Topic',liveTopic(person.event_id));
+    res.json({name:person.name,role:person.role,tableNumber,event,visits});
   });
   router.post('/visits/:id/:action', async (req, res) => {
     if (req.person.role !== 'judge') return res.status(403).json({error:'Only the assigned judge can update a visit.'});

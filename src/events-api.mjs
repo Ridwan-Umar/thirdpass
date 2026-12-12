@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { uuid, validateEvent } from './event-input.mjs';
 import { scheduleEvent } from './event-schedule.mjs';
 import { portalRoutes } from './portals.mjs';
+import { liveTopic } from './live.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
@@ -77,6 +78,7 @@ export function eventRoutes(connectionString, notify = () => {}) {
   router.get('/:id/schedule', async (req, res) => {
     const event = await loadEvent(pool, req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });
+    res.set({'X-Live-Topic':liveTopic(event.id),'Cache-Control':'no-store'});
     res.json({ schedule: await readSchedule(pool, event) });
   });
   router.post('/:id/schedule', async (req, res) => {

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
 import pg from 'pg';
+import WebSocket from 'ws';
 
 // Explicit opt-in. Exercise real API processes in a disposable database schema.
 test('events persist across restarts and concurrent retries commit one roster', {
@@ -70,9 +71,21 @@ test('events persist across restarts and concurrent retries commit one roster', 
   });
   const visitId = schedule.visits[0].id;
   const action = '/visits/'+visitId;
+  const portalResponse = await portal(teamKey);
+  const channel = portalResponse.headers.get('x-live-topic');
+  assert.ok(channel);
+  const live = new WebSocket(new URL('/live',api.replace('http:','ws:')));
+  await once(live,'open');
+  t.after(() => live.terminate());
+  const subscribed = once(live,'message');
+  live.send(channel);
+  assert.equal((await subscribed)[0].toString(),'refresh');
   assert.equal((await portal(randomUUID())).status,401);
   assert.equal((await portal(teamKey,action+'/complete','POST')).status,403);
+  const changed = once(live,'message');
   assert.equal((await portal(judgeKey,action+'/delay','POST')).status,200);
+  assert.equal((await changed)[0].toString(),'refresh');
+  live.close();
   const other = {...input,id:randomUUID(),name:'Other event'};
   assert.equal((await post(other)).status,201);
   const otherLinks = await (await fetch(api+'/'+other.id+'/links')).json();
