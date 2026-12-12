@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { Events } from './events.jsx';
+import { Portal } from './portals.jsx';
 
 const plans = [
   ['original', 'Original schedule', 'Finish by 5:00 PM.'],
@@ -105,6 +106,7 @@ function App() {
     return () => window.removeEventListener('hashchange',change);
   }, []);
   const events = route === 'events' || route.startsWith('events/');
+  if (location.pathname === '/portal-app' || route.startsWith('access/')) return <Portal route={route}/>;
   return <><header><div className="bar"><span className="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>ThirdPass</span>
     <nav aria-label="Organizer workspace"><a href="#events" aria-current={events ? 'page' : undefined}>Events</a><a href="#rehearsal" aria-current={!events ? 'page' : undefined}>Sample rehearsal</a></nav>
   </div></header>{events ? <Events route={route}/> : <Rehearsal/>}</>;

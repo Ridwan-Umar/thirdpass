@@ -44,6 +44,24 @@ The next step assigns a team to every selected pair using bipartite edge colorin
 
 The full-event tests compare coverage against a separate exhaustive solver on 1,944 small configurations. A larger fixture exercises 180 teams, 24 judges and 540 visits.
 
+## Run live judging
+
+Open a saved event, generate its schedule, then expand **Judge and team links**. Open each role in a separate tab for a local rehearsal. Give individuals only their own links. The link contains a bearer credential in the URL fragment, and the client presents it to the portal API in an authorization header.
+
+The judge sees the next team, its table and its scheduled window. **Report delay** flags the visit for the team and organizer. **Mark complete** records a timestamp once, including after a retried request. The participant sees their next judge and progress towards the event's review target. Table numbers follow team roster order. WebSocket notifications refresh open screens after a change; reconnecting clients reload their current view.
+
+### Two phones on a local network
+
+The organizer stays on the host computer at `http://127.0.0.1:4317`. For a trusted-network rehearsal, set the following in the project's ignored `.env`, replacing the example IP with the host computer's LAN address, then restart the server. The extra listener serves only the portal API and frontend. Give judges and teams the links generated in the organizer workspace.
+
+```dotenv
+PORTAL_HOST=192.168.1.20
+PORTAL_PORT=4318
+PORTAL_ORIGIN=http://192.168.1.20:4318
+```
+
+For an HTTPS deployment, proxy only the portal listener, including its `/live` WebSocket, and set `PORTAL_ORIGIN` to its HTTPS origin. Keep the local organizer listener private. On supported browsers, the mobile portal includes an install manifest and an offline message. Use **Remember link on this device** on a personal device to reopen the same role from the installed app. Recording a visit requires a connection.
+
 ## Run the command-line example
 
 From the repository root, run these commands with Node.js 20 or newer.

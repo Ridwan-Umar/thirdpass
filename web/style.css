@@ -69,6 +69,20 @@ time, .waiting { font-size: .78rem; white-space: nowrap; }
 .event-schedule { margin-bottom:16px; }
 .schedule-filter { display:block; max-width:250px; margin-block:14px; font-weight:600; font-size:.86rem; }
 .event-schedule summary { cursor:pointer; }
+.portal { max-width:720px; padding-bottom:32px; }
+.portal .panel,.access-links { margin-bottom:16px; }
+.portal button { min-height:44px; }
+.next-name { display:block; font-size:1.6rem; letter-spacing:-.04em; }
+.portal .notice { margin-block:12px; }
+.itinerary { list-style:none; padding:0; margin-bottom:0; }
+.itinerary li,.access-row { display:flex; gap:12px; align-items:center; justify-content:space-between; padding-block:10px; border-top:1px solid #dfe7e0; }
+.itinerary li span:first-child,.access-row span { overflow-wrap:anywhere; }
+.itinerary small,.access-row small { display:block; color:#52675a; }
+.visit-state,.live-count { color:#255640; font-weight:600; }
+.live-count { margin-bottom:12px; }
+.access-links summary { font-weight:650; cursor:pointer; }
+.access-links p { margin-block:10px; }
+.access-row a { white-space:nowrap; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: 1fr; gap: 12px; }
   .controls fieldset { margin-top: 14px; }

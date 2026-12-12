@@ -53,6 +53,7 @@ app.get('/api/rehearsal', (req, res) => {
 });
 
 function serveScreens(application) {
+  application.use(express.static(fileURLToPath(new URL('./web/public/', import.meta.url)),{index:false}));
   application.use('/assets', express.static(fileURLToPath(new URL('./dist/', import.meta.url))));
   application.get(['/', '/portal-app'], (_req, res) => {
     res.set('Referrer-Policy','no-referrer');
