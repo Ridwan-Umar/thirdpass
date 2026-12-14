@@ -60,6 +60,12 @@ async function start() {
   server = await startTestServer(url.href,root);
   for (const base of [server.organizer,server.portalOrigin]) {
     await request(base,'/readyz');
+    const page = await request(base,'/');
+    assert.equal(new URL(page.url).pathname,base === server.organizer ? '/' : '/portal-app');
+    assert.match(await page.text(),/src="\/assets\/main\.js"/);
+    await request(base,'/portal-app');
+    await request(base,'/portal-worker.js');
+    await request(base,'/portal.webmanifest');
     for (const asset of ['/assets/main.js','/assets/main.css']) {
       assert.ok((await (await request(base,asset)).text()).length > 0);
     }

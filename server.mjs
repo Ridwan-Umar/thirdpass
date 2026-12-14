@@ -68,7 +68,8 @@ function serveScreens(application) {
   application.use('/assets', express.static(fileURLToPath(new URL('./dist/', import.meta.url))));
   application.get(['/', '/portal-app'], (_req, res) => {
     res.set('Referrer-Policy','no-referrer');
-    res.sendFile(fileURLToPath(new URL('./web/index.html', import.meta.url)));
+    // Keep the request path relative to the web root, even inside .local/releases.
+    res.sendFile('index.html',{root:fileURLToPath(new URL('./web/', import.meta.url))});
   });
 }
 const listeners = [];
@@ -97,6 +98,7 @@ async function stop() {
 try {
   if (config.portal) {
     const phones = express();
+    phones.get('/', (_req,res) => res.redirect('/portal-app'));
     phones.use('/api/events/portal', ...events.phone);
     const bound = await listen(phones,config.portal.port,config.portal.host);
     portalOrigin = config.portal.origin || 'http://127.0.0.1:' + bound;

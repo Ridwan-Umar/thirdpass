@@ -29,5 +29,8 @@ test('a running server without a database reports unavailable and keeps organize
   assert.equal((await fetch(server.portalOrigin+'/api/events')).status,404);
   assert.equal((await fetch(server.portalOrigin+'/api/rehearsal')).status,404);
   assert.equal((await fetch(server.portalOrigin+'/api/events/portal')).status,503);
+  const landing = await fetch(server.portalOrigin+'/',{redirect:'manual'});
+  assert.equal(landing.status,302);
+  assert.equal(landing.headers.get('location'),'/portal-app');
   assert.equal((await fetch(server.portalOrigin+'/portal-app')).status,200);
 });

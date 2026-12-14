@@ -2,7 +2,26 @@
 
 ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. The separate sample rehearsal demonstrates final-round matching with eight teams.
 
-## Run the organizer dashboard
+## Deploy privately on Windows
+
+For a local event rehearsal with Node.js 20.19+ and PostgreSQL installed, run these commands in PowerShell from the repository root.
+
+```powershell
+npm ci
+.\scripts\start-local-db.ps1
+npm run release:local
+npm run serve:local
+```
+
+The release command builds the UI, copies runtime files into a new folder under `.local/releases`, installs locked production packages and runs the [automated pilot](#run-an-automated-pilot) against that copy. A failed pilot leaves the last successful release selected. The connection string stays outside the release. The launcher reads the repository's `.env`. Use the local database script only with the bundled local setup.
+
+Open [Events](http://127.0.0.1:4317/#events) on this computer. The private launcher binds the organizer to `127.0.0.1:4317` and the role portals to `127.0.0.1:4318`. It overrides any LAN listener settings. Use the links in a saved event for the correct role. Both addresses stay on this device. The organizer trusts local access, so keep the organizer port private.
+
+After a reboot, start local PostgreSQL and run `npm run serve:local`. For an update, build the next release, stop the old server with Ctrl+C and launch the new one. A development server on port 4317 must also be stopped first. To start the preceding successful build, use `npm run serve:local -- --previous`. This switches application code only. Both versions use the same saved database.
+
+Both listeners return `200` at `/healthz` while running. [Readiness](http://127.0.0.1:4317/readyz) checks the database and built dashboard and returns `503` when unavailable.
+
+## Run the organizer dashboard for development
 
 From the repository root with Node.js 20.19+ and npm installed, run:
 

@@ -18,12 +18,16 @@ export function AccessLinks({eventId}) {
     load();
     return () => controller.abort();
   },[eventId,attempt]);
+  const origin = response?.origin || location.origin;
+  const local = ['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
   return <details className="panel access-links"><summary>Judge and team links</summary>
-    <p>Give each person their own link. Judge links can record completed visits.</p>
+    {response && <p className="notice">{local
+      ? 'These links work only on this device. Open a judge and a participant in separate tabs to rehearse.'
+      : 'Give each person only their own link.'} Judge links can record completed visits.</p>}
     {error ? <p role="alert">{error} <button onClick={() => setAttempt(n=>n+1)}>Retry</button></p> :
       response?.links.map(link => <div className="access-row" key={link.token}>
         <span>{link.name} <small>{link.role === 'team' ? 'Participant' : 'Judge'}</small></span>
-        <a target="_blank" rel="noopener noreferrer" href={new URL('/portal-app#access/'+link.token,response.origin || location.origin).href}
+        <a target="_blank" rel="noopener noreferrer" href={new URL('/portal-app#access/'+link.token,origin).href}
           aria-label={'Open '+link.role+' link for '+link.name}>Open link ↗</a>
       </div>)}
   </details>;
