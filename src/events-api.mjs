@@ -7,6 +7,7 @@ import { scheduleEvent } from './event-schedule.mjs';
 import { portalRoutes } from './portals.mjs';
 import { liveTopic } from './live.mjs';
 import { registerRecovery } from './recovery-api.mjs';
+import { registerSimulation } from './simulation-api.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
@@ -70,6 +71,7 @@ export function eventRoutes(connectionString, notify = () => {}) {
     next();
   });
   registerRecovery(router, pool, loadEvent, readSchedule, notify);
+  registerSimulation(router, pool, loadEvent, readSchedule);
   router.get('/:id', async (req, res) => {
     const event = await loadEvent(pool, req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });

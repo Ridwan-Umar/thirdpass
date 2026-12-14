@@ -1,6 +1,6 @@
 import express from 'express';
 import { Worker } from 'node:worker_threads';
-import { uuid } from './event-input.mjs';
+import { isTime, uuid } from './event-input.mjs';
 
 function calculate(workerData) {
   return new Promise((resolve,reject) => {
@@ -43,8 +43,7 @@ export function registerRecovery(router, pool, loadEvent, readSchedule, notify) 
     if (!schedule) return res.status(409).json({error:'Generate the schedule first.'});
     const { absent, departure } = req.body || {};
     const judge = event.roster.find(row => row.type === 'judge' && row.name === absent);
-    if (!judge || typeof departure !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(departure) ||
-        departure < event.start || departure >= event.end) {
+    if (!judge || !isTime(departure) || departure < event.start || departure >= event.end) {
       return res.status(400).json({error:'Choose a judge and a departure time within judging hours.'});
     }
     if (schedule.unavailable.some(row => row.judge === absent)) {

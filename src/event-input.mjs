@@ -1,6 +1,6 @@
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const isTime = value => typeof value === 'string' && clock.test(value);
+export const isTime = value => typeof value === 'string' && clock.test(value);
 
 function name(value, label) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 120)

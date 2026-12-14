@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import pg from 'pg';
 import WebSocket from 'ws';
+import { fixture } from '../examples/benchmark.mjs';
 
 // Explicit opt-in. Exercise real API processes in a disposable database schema.
 test('events persist across restarts and concurrent retries commit one roster', {
@@ -109,6 +110,32 @@ test('events persist across restarts and concurrent retries commit one roster', 
   const list = await (await fetch(api)).json();
   assert.equal(list.length,2);
   assert.deepEqual([list[0].teams,list[0].judges],[1,1]);
+
+  await t.test('simulations stream one comparison per judge without changing the event or creating previews', async () => {
+    const demo = {...fixture(8,4,7).event,id:randomUUID(),date:input.date};
+    assert.equal((await post(demo)).status,201);
+    const path = api+'/'+demo.id;
+    const run = (departure,version) => fetch(path+'/simulations',{
+      method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({departure,version})
+    });
+    assert.equal((await run('14:15')).status,409);
+    const {schedule} = await (await fetch(path+'/schedule',{method:'POST'})).json();
+    for (const invalid of ['13:59','14:35','14:xx',null]) {
+      assert.equal((await run(invalid,schedule.version)).status,400);
+    }
+    assert.equal((await run('14:15','stale')).status,409);
+    const response = await run('14:15',schedule.version);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('content-type'),/ndjson/);
+    const lines = (await response.text()).trim().split('\n').map(line=>JSON.parse(line));
+    assert.deepEqual(lines.pop(),{done:true,version:schedule.version});
+    assert.equal(lines.length,4);
+    assert.equal(lines[0].row.firstAvailable.covered,7);
+    assert.equal(lines[0].row.thirdpass.covered,8);
+    assert.deepEqual((await (await fetch(path+'/schedule')).json()).schedule,schedule);
+    const plans = await db.query('SELECT id FROM '+schema+'.recovery_plans WHERE event_id=$1',[demo.id]);
+    assert.equal(plans.rowCount,0);
+  });
 
   await t.test('recovery detects stale previews and commits a replacement exactly once', async () => {
     const demo = {...input,id:randomUUID(),reviews:1,roster:[
