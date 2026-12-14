@@ -35,4 +35,8 @@ export function attachLive(server) {
       if (room?.size === 0) rooms.delete(topic);
     });
   });
+  return () => {
+    sockets.close();
+    for (const socket of sockets.clients) socket.terminate();
+  };
 }

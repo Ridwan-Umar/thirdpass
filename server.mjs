@@ -1,16 +1,20 @@
 import express from 'express';
+import { once } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRoutes } from './src/events-api.mjs';
 import { attachLive, notifyEvent } from './src/live.mjs';
 import { fileURLToPath } from 'node:url';
 import { scheduleFinalRound } from './src/schedule.mjs';
+import { serverConfig } from './src/config.mjs';
 
 const event = JSON.parse(readFileSync(new URL('./examples/final-round.json', import.meta.url), 'utf8'));
 const app = express();
 app.disable('x-powered-by');
 const envFile = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
-const events = eventRoutes(process.env.DATABASE_URL, notifyEvent);
+const config = serverConfig(process.env);
+let portalOrigin = null;
+const events = eventRoutes(process.env.DATABASE_URL, notifyEvent, () => portalOrigin);
 // The organizer workspace is a trusted local console. The phone listener below
 // serves only the private portal API, even when both use the same database.
 app.use('/api/events', (req, res, next) => {
@@ -21,7 +25,7 @@ app.use('/api/events', (req, res, next) => {
     return res.sendStatus(403);
   }
   next();
-}, events);
+}, events.organizer);
 
 app.get('/api/rehearsal', (req, res) => {
   const { absent = '', plan = 'original' } = req.query;
@@ -53,6 +57,13 @@ app.get('/api/rehearsal', (req, res) => {
 });
 
 function serveScreens(application) {
+  application.disable('x-powered-by');
+  application.get('/healthz', (_req,res) => res.json({status:'ok'}));
+  application.get('/readyz', async (_req,res) => {
+    const ready = await events.check() &&
+      ['./web/index.html','./dist/main.js','./dist/main.css'].every(file => existsSync(new URL(file, import.meta.url)));
+    res.set('Cache-Control','no-store').status(ready ? 200 : 503).json({status:ready ? 'ready' : 'unavailable'});
+  });
   application.use(express.static(fileURLToPath(new URL('./web/public/', import.meta.url)),{index:false}));
   application.use('/assets', express.static(fileURLToPath(new URL('./dist/', import.meta.url))));
   application.get(['/', '/portal-app'], (_req, res) => {
@@ -60,18 +71,47 @@ function serveScreens(application) {
     res.sendFile(fileURLToPath(new URL('./web/index.html', import.meta.url)));
   });
 }
-serveScreens(app);
-const port = Number(process.env.PORT || 4317);
-const server = app.listen(port, '127.0.0.1', () => console.log(`ThirdPass is running at http://127.0.0.1:${server.address().port}`));
-attachLive(server);
+const listeners = [];
+async function listen(application,port,host) {
+  serveScreens(application);
+  const server = application.listen(port,host);
+  await once(server,'listening');
+  listeners.push({server,stopLive:attachLive(server)});
+  return server.address().port;
+}
 
-if (process.env.PORTAL_HOST && process.env.PORTAL_ORIGIN) {
-  const phones = express();
-  phones.disable('x-powered-by');
-  phones.use('/api/events', (req, res, next) => {
-    if (req.path !== '/portal' && !req.path.startsWith('/portal/')) return res.sendStatus(404);
-    next();
-  }, events);
-  serveScreens(phones);
-  attachLive(phones.listen(Number(process.env.PORTAL_PORT || 4318), process.env.PORTAL_HOST));
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  const deadline = setTimeout(() => process.exit(1),10000);
+  deadline.unref();
+  await Promise.all(listeners.map(({server,stopLive}) => {
+    stopLive();
+    return new Promise(resolve => server.close(resolve));
+  }));
+  await events.close();
+  if (process.connected) process.disconnect();
+}
+
+try {
+  if (config.portal) {
+    const phones = express();
+    phones.use('/api/events/portal', ...events.phone);
+    const bound = await listen(phones,config.portal.port,config.portal.host);
+    portalOrigin = config.portal.origin || 'http://127.0.0.1:' + bound;
+  }
+  const bound = await listen(app,config.organizerPort,'127.0.0.1');
+  const organizer = 'http://127.0.0.1:' + bound;
+  console.log('ThirdPass is running at ' + organizer);
+  if (portalOrigin) console.log('Portal listener: ' + portalOrigin);
+  process.once('SIGINT',stop);
+  process.once('SIGTERM',stop);
+  if (process.connected) {
+    process.once('disconnect',stop);
+    process.send({organizer,portalOrigin});
+  }
+} catch (error) {
+  await stop();
+  throw error;
 }

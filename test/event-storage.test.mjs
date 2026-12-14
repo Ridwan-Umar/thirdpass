@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import { createInterface } from 'node:readline';
+import { startTestServer } from '../scripts/isolated-server.mjs';
 import test from 'node:test';
 import pg from 'pg';
 import WebSocket from 'ws';
@@ -16,13 +15,10 @@ test('events persist across restarts and concurrent retries commit one roster', 
   const url = new URL(process.env.THIRDPASS_TEST_DATABASE_URL);
   const db = new pg.Client({connectionString: url.href});
   await db.connect();
-  let child;
+  let server;
   async function stop() {
-    if (child && child.exitCode === null && child.signalCode === null) {
-      const ended = once(child, 'exit');
-      child.kill();
-      await ended;
-    }
+    await server?.stop();
+    server = null;
   }
   t.after(async () => {
     await stop();
@@ -32,13 +28,8 @@ test('events persist across restarts and concurrent retries commit one roster', 
   await db.query('CREATE SCHEMA ' + schema);
   url.searchParams.set('options','-c search_path=' + schema);
   async function start() {
-    child = spawn(process.execPath, ['server.mjs'], {env:{...process.env,DATABASE_URL:url.href,PORT:'0'},stdio:['ignore','pipe','inherit']});
-    const output = createInterface({input:child.stdout});
-    for await (const line of output) {
-      const match = /http:\/\/127\.0\.0\.1:\d+/.exec(line);
-      if (match) return match[0] + '/api/events';
-    }
-    throw new Error('Test server did not start.');
+    server = await startTestServer(url.href);
+    return server.organizer + '/api/events';
   }
   let api = await start();
   const input = {id:randomUUID(),name:'Persistence check',date:'2027-01-17',start:'13:00',end:'16:00',minutes:5,reviews:3,

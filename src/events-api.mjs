@@ -42,22 +42,30 @@ async function readSchedule(db, event) {
   return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls, unavailable, version };
 }
 
-export function eventRoutes(connectionString, notify = () => {}) {
+export function eventRoutes(connectionString, notify = () => {}, portalOrigin = () => null) {
   const router = express.Router();
   const pool = connectionString ? new pg.Pool({ connectionString, connectionTimeoutMillis: 3000 }) : null;
   pool?.on('error', () => console.error('An idle PostgreSQL connection closed unexpectedly.'));
   let schemaReady;
-  router.use(async (_req, res, next) => {
-    if (!pool) return res.status(503).json({ error: 'Configure DATABASE_URL and restart ThirdPass to use saved events.' });
+  async function ready() {
+    if (!pool) return false;
     try {
       schemaReady ??= pool.query(schema);
       await schemaReady;
-      next();
     } catch {
       schemaReady = undefined;
-      res.status(503).json({ error: 'Could not open the event database. Check that PostgreSQL is running.' });
+      return false;
     }
-  });
+    return true;
+  }
+  async function requireDatabase(_req, res, next) {
+    res.set('Cache-Control','no-store');
+    if (!pool) return res.status(503).json({ error: 'Configure DATABASE_URL and restart ThirdPass to use saved events.' });
+    if (!await ready()) return res.status(503).json({ error: 'Could not open the event database. Check that PostgreSQL is running.' });
+    next();
+  }
+  const portal = portalRoutes(pool, notify);
+  router.use(requireDatabase);
   router.get('/', async (_req, res) => {
     const { rows } = await pool.query(`SELECT ${fields},
       (SELECT count(*)::int FROM teams WHERE event_id=e.id) AS teams,
@@ -65,7 +73,7 @@ export function eventRoutes(connectionString, notify = () => {}) {
       FROM events e ORDER BY created_at DESC, id`);
     res.json(rows);
   });
-  router.use('/portal', portalRoutes(pool, notify));
+  router.use('/portal', portal);
   router.param('id', (_req, res, next, id) => {
     if (!uuid.test(id)) return res.status(400).json({ error: 'Invalid event ID.' });
     next();
@@ -82,7 +90,7 @@ export function eventRoutes(connectionString, notify = () => {}) {
     const { rows } = await pool.query(`SELECT 'team' AS role,name,portal_key AS token,position FROM teams WHERE event_id=$1
       UNION ALL SELECT 'judge',name,portal_key,position FROM judges WHERE event_id=$1 ORDER BY position`, [req.params.id]);
     if (!rows.length) return res.status(404).json({error:'Event not found.'});
-    res.json({links:rows.map(({position,...link})=>link), origin:process.env.PORTAL_ORIGIN || null});
+    res.json({links:rows.map(({position,...link})=>link), origin:portalOrigin()});
   });
   router.get('/:id/schedule', async (req, res) => {
     const event = await loadEvent(pool, req.params.id);
@@ -148,10 +156,22 @@ export function eventRoutes(connectionString, notify = () => {}) {
       throw error;
     } finally { client.release(); }
   });
-  router.use((error, _req, res, _next) => {
+  function apiError(error, _req, res, _next) {
     const status = error.status || 500;
     res.status(status).json({ error: status === 413 ? 'The roster exceeds the 2 MB upload limit.' :
       status === 400 ? 'Invalid JSON request.' : 'Database request failed. Check the connection and try again.' });
-  });
-  return router;
+  }
+  router.use(apiError);
+  return {
+    organizer:router,
+    phone:[requireDatabase,portal,apiError],
+    async check() {
+      if (!await ready()) return false;
+      try {
+        await pool.query({text:'SELECT 1 FROM events LIMIT 1',query_timeout:3000});
+        return true;
+      } catch { return false; }
+    },
+    close:() => pool?.end()
+  };
 }
