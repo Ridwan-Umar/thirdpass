@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "benchmark": "node scripts/benchmark.mjs",
+    "pilot": "npm run build && node scripts/pilot.mjs",
     "build": "esbuild web/main.jsx --bundle --minify --outdir=dist",
     "prestart": "npm run build",
     "start": "node server.mjs",

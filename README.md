@@ -106,6 +106,14 @@ The default suite runs three departure times for each of three events with 8, 30
 
 Each table row aggregates one event, departure time and strategy. **Min teams** is the lowest fully covered team count across judges. **Moved** and **dropped** are totals across independent scenarios. A change of judge or time for the same team counts as one move. A visit with no replacement counts as dropped. Times measure one planning call per judge including any first solver load, excluding database, worker startup and network time. Hardware, warm-up and solver limits can affect results. Check the fallback count when comparing runs.
 
+## Run an automated pilot
+
+With local PostgreSQL running, use `npm run pilot`. The script builds the app, starts two temporary loopback listeners and creates a separate, randomly named database schema. To use a dedicated test database instead, set `THIRDPASS_TEST_DATABASE_URL`. The database role needs permission to create schemas.
+
+The pilot connects four judge clients and eight participant clients over WebSockets. It checks access restrictions, reports a delay, completes the first three time slots, then publishes a recovery for Judge 1 leaving at 14:15. It compares all twelve itineraries with the new schedule, finishes the event and restarts the server to check persistence. It drops its own schema and writes a summary without access links to `.local/pilot.json` on success.
+
+This exercises the actual APIs with simulated clients. Device usability and venue connectivity still need an in-person trial.
+
 ## Run the command-line example
 
 From the repository root, run these commands with Node.js 20 or newer.
