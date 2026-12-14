@@ -156,12 +156,12 @@ function assignTeams(visits, teams, judges, slots) {
   }
 }
 
-function minutes(time) {
+export function minutes(time) {
   const [hour, minute] = time.split(':').map(Number);
   return 60 * hour + minute;
 }
 
-function clock(value) {
+export function clock(value) {
   return [Math.floor(value / 60), value % 60].map(n => String(n).padStart(2, '0')).join(':');
 }
 
