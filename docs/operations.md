@@ -1,6 +1,6 @@
 # ThirdPass setup and operations
 
-ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. The separate sample rehearsal demonstrates final-round matching with eight teams.
+ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. Demo offers two eight-team scenarios.
 
 ## Deploy privately on Windows
 
@@ -30,7 +30,7 @@ npm ci
 npm start
 ```
 
-Open [the interactive demo](http://127.0.0.1:4317/#demo) to walk through a judge departure. For the separate final-round matching example, open [Rehearsal](http://127.0.0.1:4317/#rehearsal). Both work without a database.
+Open **Demo** and select [Schedule repair](http://127.0.0.1:4317/#demo) to walk through a judge departure or [Final round](http://127.0.0.1:4317/#demo/final-round) to explore matching. Both work without a database. Earlier `#rehearsal` links open Final round.
 
 Choose a judge to simulate an absence. Compare the original plan with a five-minute extension, or rehearse swapping the second visits for teams 04 and 08 before judging starts. Each scenario shows the judge and time for every final visit.
 

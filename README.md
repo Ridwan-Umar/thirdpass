@@ -21,7 +21,7 @@ Open [Demo](http://127.0.0.1:4317/#demo). This example uses synthetic data and w
 2. Choose **Apply demo repair**. Orbit moves from Noor to Dev, which frees Noor to see Bluebird. The grid marks the four changed visits.
 3. Choose **See Prism’s visits**. Dev is now next at 14:20, followed by Noor at 14:30. Switch to **Judge** to see Noor’s itinerary.
 
-The role previews are read-only. Changes in this demo stay in the browser tab. [Rehearsal](http://127.0.0.1:4317/#rehearsal) is a second example focused on matching the final review for each team.
+The role previews are read-only. Demo changes leave saved events untouched. Switch from **Schedule repair** to [Final round](http://127.0.0.1:4317/#demo/final-round) inside **Demo** to see why a free judge may be ineligible for a team's last review.
 
 ## Run a saved event
 

@@ -43,7 +43,8 @@ test('show a repair and both itineraries without database access', async ({brows
     await click('Organizer');
     await click('Reset demo');
     await expect(page.locator('.moved')).toHaveCount(0);
-    await page.getByRole('link',{name:'Rehearsal'}).click();
+    await page.getByRole('link',{name:'Final round'}).click();
+    await expect(page).toHaveURL(/#demo\/final-round$/);
     await expect(page.locator('.waiting')).toHaveCount(1);
     await page.getByText('Add five minutes').click();
     await expect(page.getByText('Every team has a final visit',{exact:false})).toBeVisible();
@@ -53,6 +54,25 @@ test('show a repair and both itineraries without database access', async ({brows
     await server.stop();
   }
   if (capture) await page.video().saveAs('docs/thirdpass-demo.webm');
+});
+
+test('old rehearsal links open Final round inside Demo',async ({page})=>{
+  const server = await startTestServer('');
+  try {
+    await page.setViewportSize({width:360,height:760});
+    await page.goto(server.organizer+'/#rehearsal');
+    const main = page.getByRole('navigation',{name:'Organizer workspace'});
+    const scenarios = page.getByRole('navigation',{name:'Demo scenarios'});
+    await expect(main.getByRole('link')).toHaveText(['Events','Demo']);
+    await expect(main.getByRole('link',{name:'Demo'})).toHaveAttribute('aria-current','page');
+    await expect(scenarios.getByRole('link',{name:'Final round'})).toHaveAttribute('aria-current','page');
+    await expect(page.locator('.waiting')).toHaveCount(1);
+    await fits(page);
+    await scenarios.getByRole('link',{name:'Schedule repair'}).click();
+    await expect(page.getByRole('button',{name:'Preview repair'})).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading',{name:'Final round'})).toBeVisible();
+  } finally { await server.stop(); }
 });
 
 test('mobile organizer can filter visits, preview the repair and switch roles',async ({page})=>{

@@ -4,7 +4,7 @@ import './style.css';
 import { Events } from './events.jsx';
 import { Portal } from './portals.jsx';
 import { Brand, Icon } from './ui.jsx';
-import { Demo } from './demo.jsx';
+import { RepairDemo } from './demo.jsx';
 
 const plans = [
   ['original', 'Original schedule', 'Finish by 5:00 PM.'],
@@ -78,7 +78,7 @@ function Rehearsal() {
   }, [query, attempt]);
 
   return <main>
-      <div className="intro"><p className="kicker">Sample expo / Final round</p><h1>Judging rehearsal</h1>
+      <div className="intro"><p className="kicker">Sample expo</p><h1>Final round</h1>
         <p>Each team needs five minutes with a third judge. See who can finish when someone leaves.</p></div>
       <div className="layout">
         <aside className="panel controls"><h2>Scenario</h2>
@@ -100,6 +100,23 @@ function Rehearsal() {
     </main>;
 }
 
+function DemoSection({finalRound}) {
+  const [view,setView] = useState('Organizer');
+  return <div className="events demo">
+    <div className="demo-bar"><div className="split">
+      <nav aria-label="Demo scenarios">
+        <a href="#demo" aria-current={!finalRound ? 'page' : undefined}><Icon name="swap"/>Schedule repair</a>
+        <a href="#demo/final-round" aria-current={finalRound ? 'page' : undefined}><Icon name="lab"/>Final round</a>
+      </nav>
+      {!finalRound && <div className="segmented" role="group" aria-label="Demo role">
+        {['Organizer','Judge','Participant'].map(item=><button key={item} aria-pressed={view===item}
+          onClick={()=>setView(item)}>{item}</button>)}
+      </div>}
+    </div></div>
+    {finalRound ? <Rehearsal/> : <RepairDemo view={view} setView={setView}/>}
+  </div>;
+}
+
 function App() {
   const [route, setRoute] = useState(() => location.hash.slice(1));
   useEffect(() => {
@@ -107,16 +124,17 @@ function App() {
     window.addEventListener('hashchange',change);
     return () => window.removeEventListener('hashchange',change);
   }, []);
-  const events = !route || route === 'events' || route.startsWith('events/');
   if (location.pathname === '/portal-app' || route.startsWith('access/')) return <Portal route={route}/>;
+  const finalRound = route==='demo/final-round' || route==='rehearsal';
+  const demo = route==='demo' || finalRound;
   return <><header><div className="bar"><a href="#events"><Brand/></a>
     <nav aria-label="Organizer workspace">
-      <a href="#events" aria-current={events ? 'page' : undefined}><Icon name="events"/>Events</a>
-      <a href="#demo" aria-current={route==='demo' ? 'page' : undefined}><Icon name="play"/>Demo</a>
-      <a href="#rehearsal" aria-current={route==='rehearsal' ? 'page' : undefined}><Icon name="lab"/>Rehearsal</a>
+      <a href="#events" aria-current={!demo ? 'page' : undefined}><Icon name="events"/>Events</a>
+      <a href="#demo" aria-current={demo ? 'page' : undefined}><Icon name="play"/>Demo</a>
     </nav>
     <span className="workspace"><Icon name="shield" size={16}/>Organizer workspace</span>
-  </div></header>{events ? <Events route={route || 'events'}/> : route==='demo' ? <Demo/> : <Rehearsal/>}</>;
+  </div></header>{demo ? <DemoSection finalRound={finalRound}/> :
+    <Events route={route.startsWith('events/') ? route : 'events'}/>}</>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

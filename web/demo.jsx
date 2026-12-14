@@ -3,10 +3,9 @@ import { Board, Heading, Stats } from './board.jsx';
 import { ItineraryView } from './portals.jsx';
 import { Icon } from './ui.jsx';
 
-export function Demo() {
+export function RepairDemo({view,setView}) {
   const [data,setData] = useState(null);
   const [error,setError] = useState(false);
-  const [view,setView] = useState('Organizer');
   const [roleName,setRoleName] = useState({Judge:'Noor',Participant:'Prism'});
   const [stage,setStage] = useState('original');
   useEffect(()=>{ window.scrollTo(0,0); },[view]);
@@ -28,15 +27,7 @@ export function Demo() {
   const teams = event.roster.filter(r=>r.type==='team').map(t=>t.name);
   const visits = schedule.visits.filter(v=>v[role]===name).map(v=>({...v,tableNumber:teams.indexOf(v.team)+1}));
   const person = {name,role,visits,event:{...event,scheduled:true},tableNumber:teams.indexOf(name)+1};
-  const views = <div className="segmented" aria-label="Demo role">
-    {['Organizer','Judge','Participant'].map(item=><button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item}</button>)}
-  </div>;
-  return <div className="events demo">
-    <div className="demo-bar"><div className="split">
-      <span><Icon name="play"/>Interactive demo <small>Changes stay in this tab</small></span>
-      {views}
-    </div></div>
-    {view==='Organizer' ? <main>
+  return view==='Organizer' ? <main>
       <Heading event={event}/>
       <Stats event={event} schedule={schedule}/>
       <div className="demo-layout">
@@ -63,6 +54,5 @@ export function Demo() {
         {event.roster.filter(r=>r.type===role).map(r=><option key={r.name}>{r.name}</option>)}</select></label>
         <span>{done?'Repaired':'Original'} schedule · View only</span></div>
       <ItineraryView data={person}/>
-    </>}
-  </div>;
+    </>;
 }
