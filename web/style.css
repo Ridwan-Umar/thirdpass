@@ -80,6 +80,39 @@ time, .waiting { font-size: .78rem; white-space: nowrap; }
 .recovery .actions:last-child { margin-bottom:0; }
 .recovery button:disabled { opacity:.55; cursor:default; }
 .recovery .absences { font-size:.92rem; color:#76400f; }
+.simulation { padding:14px 16px; background:#f3f7f4; border-radius:9px; margin-bottom:16px; }
+.simulation > summary { color:#194b38; font-weight:650; }
+.simulation > summary span { display:inline-block; margin-left:5px; font-size:.72rem; background:#dfece4; padding:2px 7px; border-radius:9px; }
+.simulation p { margin-block:10px; color:#43594e; font-size:.92rem; }
+.simulation .warning { color:#7d410d; }
+.simulation label { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.86rem; font-weight:600; }
+.simulation input { padding:8px; font:inherit; color:inherit; border:1px solid #acbdb1; border-radius:6px; }
+.simulation button:disabled { opacity:.6; cursor:default; }
+.comparison { background:white; border:1px solid #d9e1d9; padding:clamp(10px,2vw,20px); border-radius:10px; font-variant-numeric:tabular-nums; }
+.comparison h3 { margin:0 0 12px; font-size:1.05rem; letter-spacing:-.025em; }
+.coverage-bar { display:grid; grid-template-columns:7em 1fr auto; align-items:center; gap:10px; font-size:.88rem; margin:6px 0; }
+.coverage-bar div { background:#edf1ee; border-radius:4px; overflow:hidden; }
+.coverage-bar i { display:block; height:10px; background:#208356; }
+.coverage-bar + .coverage-bar i { background:#7486a2; }
+.comparison small { display:block; color:#54645b; font-weight:400; }
+.compare-grid { display:grid; grid-template-columns:1fr 1.4fr 1.4fr; gap:10px; overflow-wrap:anywhere; }
+.compare-head { padding:10px 0; font-weight:650; font-size:.85rem; color:#53665b; }
+.compare-row { border-top:1px solid #dfe7e0; padding:12px 0; }
+.compare-row h4,.compare-row h5 { margin:0; }
+.compare-row h5 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.comparison .full { color:#18623f; }
+.comparison .short { color:#984a13; }
+.comparison summary { color:#305f49; font-weight:600; font-size:.83rem; margin-top:5px; }
+.comparison ul { padding-left:18px; font-size:.82rem; margin:6px 0; }
+.comparison .method { border-top:1px solid #dfe7e0; padding-top:8px; }
+.comparison .actions { margin-bottom:0; }
+@media (max-width:680px) {
+  .simulation { padding:12px; }
+  .compare-head { display:none; }
+  .compare-row { grid-template-columns:repeat(2,minmax(0,1fr)); font-size:.88rem; }
+  .compare-row h4 { grid-column:1/-1; }
+  .compare-row h5 { position:static; clip-path:none; width:auto; height:auto; color:#53665b; font-size:.8rem; }
+}
 .portal { max-width:720px; padding-bottom:32px; }
 .portal .panel,.access-links { margin-bottom:16px; }
 .portal button { min-height:44px; }

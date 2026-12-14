@@ -22,6 +22,7 @@ if (file) {
 console.log('Node',process.version,process.platform,process.arch);
 const results = [];
 let total = 0, fallbacks = 0;
+const fullCoverage = {firstAvailable:0,thirdpass:0};
 for (const {event, schedule, departure} of cases) {
   const teams = event.roster.filter(row => row.type === 'team').length;
   const rows = [];
@@ -29,12 +30,14 @@ for (const {event, schedule, departure} of cases) {
   if (!rows.length) continue;
   total += rows.length;
   fallbacks += rows.filter(row => !row.thirdpass.optimal).length;
-  for (const method of ['firstAvailable','thirdpass']) {
+  for (const method of Object.keys(fullCoverage)) {
     const plans = rows.map(row => row[method]);
+    const full = plans.filter(p => p.covered === teams).length;
+    fullCoverage[method] += full;
     const sum = key => plans.reduce((acc,p) => acc + p[key], 0);
     results.push({
       event:event.name, departure, method,
-      'all covered':plans.filter(p => p.covered === teams).length + '/' + plans.length,
+      'all covered':full + '/' + plans.length,
       'min teams':Math.min(...plans.map(p => p.covered)),
       moved:sum('moved'), dropped:sum('dropped'),
       'mean ms':(sum('ms') / plans.length).toFixed(2),
@@ -44,3 +47,4 @@ for (const {event, schedule, departure} of cases) {
 }
 console.table(results);
 console.log(total, 'single-judge departures per method.', fallbacks, 'ThirdPass fallbacks.');
+console.log('Departures with all teams covered:',fullCoverage);

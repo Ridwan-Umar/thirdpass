@@ -75,6 +75,37 @@ PORTAL_ORIGIN=http://192.168.1.20:4318
 
 For an HTTPS deployment, proxy only the portal listener, including its `/live` WebSocket, and set `PORTAL_ORIGIN` to its HTTPS origin. Keep the local organizer listener private. On supported browsers, the mobile portal includes an install manifest and an offline message. Use **Remember link on this device** on a personal device to reopen the same role from the installed app. Recording a visit requires a connection.
 
+## Simulate judge departures
+
+Open a generated schedule and expand **Simulate judge departures**. Pick a time within judging hours, then select **Run comparison**. Each remaining judge leaves in a separate scenario. Earlier departures still apply. A judge with zero pending visits affected is included in the count.
+
+For a walkthrough, open [the eight-team benchmark draft](http://127.0.0.1:4317/#events/example). Save it, generate the schedule, and run the comparison at **14:15**. This event has seven five-minute slots for each of four judges. Each team needs three distinct judges.
+
+| Departure time | All teams covered with first available | All teams covered with ThirdPass |
+|---|---:|---:|
+| 14:00 | 0 of 4 scenarios | 0 of 4 scenarios |
+| 14:15 | 2 of 4 | 4 of 4 |
+| 14:20 | 4 of 4 | 4 of 4 |
+
+At 14:00 the three remaining judges have only 21 slots for 24 visits. At 14:15, if Judge 1 leaves, first available moves two visits and drops one for Team 5. ThirdPass moves four visits and keeps all 24 scheduled. The extra moves are the cost of recovering coverage.
+
+Both strategies use the same availability and protected visits. First available retains valid pending assignments, then fills gaps in team roster order using the earliest eligible slot and judge roster order for ties. ThirdPass runs the same pass and can use the recovery optimizer to reassign other pending visits. Its objective maximizes total visits first. The number of teams with every requested visit scheduled is a separate outcome. Actual completions are tracked in the live schedule.
+
+The server reads one PostgreSQL snapshot and releases the connection before starting a worker. Results stream back one judge at a time. You can cancel a run. The simulation stores no previews and publishes no changes. If the live schedule changes, the dashboard marks the report as stale.
+
+### Reproduce a comparison
+
+Run the synthetic suite from the repository root, or use **Download report** to replay one dashboard scenario locally. Treat reports as private because they contain names, availability, visit states and the source schedule. The replay recalculates both strategies from the snapshot without accessing PostgreSQL.
+
+```sh
+npm run benchmark
+npm run benchmark -- path/to/report.json
+```
+
+The default suite runs three departure times for each of three events with 8, 30 and 180 teams. Across the 114 synthetic single-judge departures, ThirdPass fully covered 110 cases and first available covered 107. These counts describe these fixtures only. All 72 cases for the largest event tied on full coverage.
+
+Each table row aggregates one event, departure time and strategy. **Min teams** is the lowest fully covered team count across judges. **Moved** and **dropped** are totals across independent scenarios. A change of judge or time for the same team counts as one move. A visit with no replacement counts as dropped. Times measure one planning call per judge including any first solver load, excluding database, worker startup and network time. Hardware, warm-up and solver limits can affect results. Check the fallback count when comparing runs.
+
 ## Run the command-line example
 
 From the repository root, run these commands with Node.js 20 or newer.

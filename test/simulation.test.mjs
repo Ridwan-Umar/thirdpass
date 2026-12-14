@@ -64,3 +64,16 @@ test('teams already missing reviews are distinguished from new gaps', async () =
   assert.equal(row.thirdpass.dropped,3);
   assert.ok(row.thirdpass.shortfalls.every(s=>!s.newlyShort && s.missing === 3));
 });
+
+test('an oversized repair reports the fallback and preserves first-available results', async () => {
+  // Two remaining judges each have an extra time slot but cannot repeat a team.
+  // 125 teams × 2 judges × 126 slots exceeds the 30,000 variable limit.
+  const input = fixture(125,3,126);
+  const rows = await run(input,'14:00');
+  for (const row of rows) {
+    const {optimal,...outcome} = row.thirdpass;
+    assert.equal(optimal,false);
+    assert.equal(outcome.scheduled,250);
+    assert.deepEqual(outcome,row.firstAvailable);
+  }
+});

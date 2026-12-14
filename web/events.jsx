@@ -4,6 +4,8 @@ import { importRoster } from '../src/roster-csv.mjs';
 import { AccessLinks } from './portals.jsx';
 import { useLiveView } from './use-live-view.jsx';
 import { Recovery } from './recovery.jsx';
+import { Simulation } from './simulation.jsx';
+import { benchmarkEvent } from '../examples/benchmark.mjs';
 
 async function request(path, options) {
   const response = await fetch('/api/events' + path, options);
@@ -55,6 +57,7 @@ function EventSchedule({ event }) {
           <div><span>Teams fully scheduled</span><strong>{teams.length - schedule.shortfalls.length}<small> / {teams.length}</small></strong></div>
           <div><span>Missing reviews</span><strong>{schedule.requested - schedule.visits.length}</strong></div></div>
         <Recovery event={event} schedule={schedule} refresh={refresh} onPublished={() => setPage(0)}/>
+        <Simulation event={event} schedule={schedule} refresh={refresh}/>
         {schedule.shortfalls.length > 0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length === 1 ? 'team has' : 'teams have'} unscheduled reviews.</summary>
           <ul>{schedule.shortfalls.map(row => <li key={row.team}>{row.team} · {row.assigned} scheduled · {row.missing} missing</li>)}</ul></details>}
         <label className="schedule-filter">Filter by team<select value={team} onChange={e => {setTeam(e.target.value);setPage(0);}}>
@@ -73,9 +76,16 @@ function EventSchedule({ event }) {
 
 const template = 'data:text/csv;charset=utf-8,' + encodeURIComponent('type,name,from,until\r\nteam,Team 01,,\r\njudge,Asha,,\r\n');
 
-function NewEvent() {
-  const [form, setForm] = useState(() => ({ id: crypto.randomUUID(), name: '', date: '', start: '14:00', end: '17:00', minutes: 5, reviews: 3 }));
-  const [rows, setRows] = useState([]);
+function NewEvent({example}) {
+  const [form, setForm] = useState(() => {
+    const id = crypto.randomUUID();
+    if (!example) return { id, name: '', date: '', start: '14:00', end: '17:00', minutes: 5, reviews: 3 };
+    const {roster,...fields} = example;
+    const now = new Date();
+    const date = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    return { id, date, ...fields };
+  });
+  const [rows, setRows] = useState(example?.roster ?? []);
   const [draft, setDraft] = useState({ type: 'team', name: '', from: '', until: '' });
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,6 +126,7 @@ function NewEvent() {
     finally { setBusy(false); }
   }
   return <main className="events"><div className="intro"><a href="#events">← Events</a><h1>Create event</h1></div>
+    {example && <p className="notice">To reproduce the benchmark, save this draft, generate its schedule and simulate judge departures at 14:15.</p>}
     <form onSubmit={save}><fieldset disabled={busy} className="event-fields">
       <section className="panel"><h2>Event details</h2><div className="form-grid">
         <label className="wide">Event name<input required maxLength={120} value={form.name} onChange={e => update('name', e.target.value)}/></label>
@@ -154,12 +165,14 @@ function SavedEvents({ id }) {
     <AccessLinks eventId={data.id}/>
     <section className="panel"><Roster rows={data.roster} start={data.start} end={data.end}/></section></main>;
   return <main className="events"><div className="intro"><h1>Your events</h1></div>
-    <div className="actions"><a className="primary" href="#events/new">Create event</a></div>
+    <div className="actions"><a className="primary" href="#events/new">Create event</a>
+      <a href="#events/example">Try the 8-team benchmark</a></div>
     {data.length ? <div className="event-list">{data.map(event => <a className="panel event-card" key={event.id} href={'#events/'+event.id}>
       <strong>{event.name}</strong><span>{event.date} · {event.start} – {event.end}</span><small>{event.teams} teams · {event.judges} judges</small></a>)}</div> :
       <section className="panel"><h2>No saved events yet</h2><p>Create an event to set judging hours and add the roster.</p></section>}</main>;
 }
 
 export function Events({ route }) {
+  if (route === 'events/example') return <NewEvent key={route} example={benchmarkEvent(8,4,7)}/>;
   return route === 'events/new' ? <NewEvent/> : <SavedEvents key={route} id={route.slice(7)}/>;
 }
