@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Brand, Badge, Icon, stateOf, dateLabel, Progress } from './ui.jsx';
 import { useLiveView } from './use-live-view.jsx';
 
 export function AccessLinks({eventId}) {
@@ -64,19 +65,23 @@ function Itinerary({token}) {
   }
   if (!data || error) return <main className="portal"><section className="panel" role="status">
     {error || 'Loading your visits…'} {error && <button onClick={refresh}>Retry</button>}</section></main>;
+  return <ItineraryView {...{data,update,saving,problem,saved,remember}}/>;
+}
+
+export function ItineraryView({data,update,saving,problem,saved,remember}) {
   const {visits,event,role,name,tableNumber} = data;
   const judge = role === 'judge';
   const done = visits.filter(v=>v.completedAt).length;
   const next = visits.find(v=>v.startedAt && !v.completedAt) || visits.find(v=>!v.completedAt);
   const target = judge ? visits.length : event.reviews;
   return <main className="portal events"><div className="intro"><p className="kicker">{event.name} / {judge ? 'Judge' : 'Participant'}</p>
-    <h1>{name}</h1><p>{event.date}{!judge && ' · Table '+tableNumber}</p></div>
-    <section className="panel"><h2>{judge ? 'Your next visit' : 'Your next judge'}</h2>
+    <h1>{name}</h1><p>{dateLabel(event.date)}{!judge && ' · Table '+tableNumber}</p></div>
+    <section className="panel next-card"><h2><Icon name="clock"/>{judge ? 'Your next visit' : 'Your next judge'}</h2>
       {next ? <><strong className="next-name">{judge ? next.team : next.judge}</strong>
         <p>{next.start}–{next.end} · Table {next.tableNumber} · Visit {next.round}</p>
         {next.delayedAt && <p className="notice warning" role="status">Judge reported a delay. The assigned time is shown above.</p>}
         {next.startedAt && <p className="notice" role="status">Visit in progress</p>}
-        {judge && <div className="actions">
+        {judge && update && <div className="actions">
           {!next.startedAt && <button className="primary" disabled={saving} onClick={() => update(next,'start')}>Start visit</button>}
           <button className={next.startedAt ? 'primary' : ''} disabled={saving} onClick={() => update(next,'complete')}>Mark complete</button>
           <button disabled={saving || Boolean(next.delayedAt)} onClick={() => update(next,'delay')}>Report delay</button></div>}</> :
@@ -85,11 +90,12 @@ function Itinerary({token}) {
       {problem && <p role="alert">{problem}</p>}
     </section>
     <section className="panel"><h2>Visit progress</h2><p aria-live="polite"><strong>{done} of {target}</strong> reviews complete</p>
+      <Progress done={done} total={target}/>
       {!judge && event.scheduled && visits.length < target && <p>{target-visits.length} requested reviews still need a slot.</p>}
       <ol className="itinerary">{visits.map(v => <li key={v.id}><span><b>{judge ? v.team : v.judge}</b><small>{v.start}–{v.end} · Table {v.tableNumber}</small></span>
-        <span className="visit-state">{v.completedAt ? 'Complete' : v.startedAt ? 'In progress' : v.delayedAt ? 'Delayed' : 'Scheduled'}</span></li>)}</ol>
+        <Badge>{stateOf(v)}</Badge></li>)}</ol>
     </section>
-    <button onClick={remember}>{saved ? 'Forget link on this device' : 'Remember link on this device'}</button>
+    {remember && <button onClick={remember}>{saved ? 'Forget link on this device' : 'Remember link on this device'}</button>}
   </main>;
 }
 
@@ -108,6 +114,6 @@ export function Portal({route}) {
       document.title = oldTitle;
     };
   },[]);
-  return <><header><div className="bar"><span className="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>ThirdPass</span></div></header>
+  return <><header><div className="bar"><Brand/></div></header>
     {token ? <Itinerary key={token} token={token}/> : <main className="portal"><h1>Open your event link</h1><p>Use the judge or participant link your organizer gave you.</p></main>}</>;
 }

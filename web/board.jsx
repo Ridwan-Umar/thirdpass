@@ -1,0 +1,84 @@
+import React, { useState } from 'react';
+import { clock, minutes } from '../src/event-schedule.mjs';
+import { Badge, Icon, Progress, stateOf, dateLabel } from './ui.jsx';
+
+export function Heading({event,children}) {
+  return <div className="intro">
+    <a href="#events"><Icon name="back" size={15}/>All events</a>
+    <div className="split"><h1>{event.name}</h1>{children}</div>
+    <p className="metadata"><span><Icon name="calendar"/>{dateLabel(event.date)}</span>
+      <span><Icon name="clock"/>{event.start} – {event.end}</span>
+      <span>{event.minutes} min per visit</span><span>{event.reviews} reviews per team</span></p>
+  </div>;
+}
+
+export function Stats({event,schedule}) {
+  const teams = event.roster.filter(r=>r.type==='team').length;
+  const done = schedule.visits.filter(v=>v.completedAt).length;
+  const missing = schedule.requested - schedule.visits.length;
+  const cards = [
+    ['clock','Reviews complete',done,schedule.requested],
+    ['calendar','Scheduled visits',schedule.visits.length,schedule.requested],
+    ['users','Teams covered',teams-schedule.shortfalls.length,teams],
+    ['shield','Missing reviews',missing]
+  ];
+  return <div className="stats" aria-live="polite">{cards.map(([icon,label,n,total])=>
+    <div className="panel stat" key={label}>
+      <div className="stat-head"><Icon name={icon}/>{label}</div>
+      <strong>{n}{total && <small> / {total}</small>}</strong>
+      {total ? <Progress done={n} total={total}/> : <small>{n ? 'Check coverage' : 'All visits assigned'}</small>}
+    </div>)}</div>;
+}
+
+function Grid({event,schedule,judges,visits}) {
+  const slots = [];
+  for (let t=minutes(event.start);t+event.minutes<=minutes(event.end);t+=event.minutes) slots.push(clock(t));
+  const byTime = new Map(visits.map(v=>[v.start+'|'+v.judge,v]));
+  const left = new Map(schedule.unavailable.map(row=>[row.judge,row.from]));
+  return <div className="roster-scroll calendar-scroll" tabIndex="0" aria-label="Schedule by time and judge">
+    <table className="calendar"><thead><tr><th>Time</th>
+      {judges.map((j,i)=><th key={j.name} scope="col"><span className={'avatar tone'+i%4}>{j.name[0]}</span>{j.name}</th>)}</tr></thead>
+      <tbody>{slots.map(t=><tr key={t}><th scope="row">{t}</th>{judges.map((j,i)=>{
+        const v = byTime.get(t+'|'+j.name);
+        const away = t<j.from || minutes(t)+event.minutes>minutes(j.until) || left.get(j.name)<=t;
+        return <td key={j.name}>{v ? <div className={'slot tone'+i%4+(v.moved?' moved':'')}>
+          <b>{v.team}</b><small>Visit {v.round} · {v.moved ? 'Moved' : stateOf(v)}</small>
+        </div> : <span className={away?'away':'open-slot'}>{away?'Away':'Free'}</span>}</td>;
+      })}</tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+export function Board({event,schedule}) {
+  const judges = event.roster.filter(r=>r.type==='judge');
+  const teams = event.roster.filter(r=>r.type==='team');
+  const [grid,setGrid] = useState(()=>judges.length<=6 && matchMedia('(min-width: 800px)').matches);
+  const [team,setTeam] = useState('');
+  const [judge,setJudge] = useState('');
+  const [page,setPage] = useState(0);
+  const visits = schedule.visits.filter(v=>(!team || v.team===team) && (!judge || v.judge===judge));
+  const pages = Math.max(1,Math.ceil(visits.length/30));
+  const current = Math.min(pages-1,page);
+  // Bound the time × judge matrix. The paginated list supports all event sizes.
+  const canGrid = judges.length*Math.floor((minutes(event.end)-minutes(event.start))/event.minutes)<=2500;
+  return <section className="panel board">
+    <div className="split"><h2>Judging schedule</h2>{canGrid && <div className="segmented">
+      <button aria-pressed={grid} onClick={()=>{setGrid(true);setTeam('');setJudge('');setPage(0);}}><Icon name="grid" size={16}/>Grid</button>
+      <button aria-pressed={!grid} onClick={()=>setGrid(false)}><Icon name="list" size={16}/>List</button></div>}</div>
+    {grid && canGrid && schedule.visits.length ? <Grid event={event} schedule={schedule} judges={judges} visits={schedule.visits}/> :
+      <><div className="filters">
+        <select aria-label="Filter by team" value={team} onChange={e=>{setTeam(e.target.value);setPage(0);}}>
+          <option value="">All teams</option>{teams.map(t=><option key={t.name}>{t.name}</option>)}</select>
+        <select aria-label="Filter by judge" value={judge} onChange={e=>{setJudge(e.target.value);setPage(0);}}>
+          <option value="">All judges</option>{judges.map(j=><option key={j.name}>{j.name}</option>)}</select>
+      </div>
+      {visits.length ? <div className="roster-scroll"><table className="visit-list">
+        <thead><tr><th>Time</th><th>Team</th><th>Judge</th><th>Visit</th><th>Status</th></tr></thead>
+        <tbody>{visits.slice(current*30,current*30+30).map(v=><tr key={v.id}>
+          <td>{v.start}–{v.end}</td><th scope="row">{v.team}</th><td>{v.judge}</td><td>{v.round}</td>
+          <td><Badge>{v.moved ? 'Moved' : stateOf(v)}</Badge></td></tr>)}</tbody>
+      </table></div> : <p>No visits match this view.</p>}
+      {pages>1 && <div className="actions"><button disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
+        <span>Page {current+1} of {pages}</span><button disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>}</>}
+  </section>;
+}

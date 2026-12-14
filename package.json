@@ -6,6 +6,8 @@
   "scripts": {
     "benchmark": "node scripts/benchmark.mjs",
     "benchmark:portal": "node scripts/portal-benchmark.mjs",
+    "test:ui": "npm run build && playwright test",
+    "demo:capture": "npm run build && playwright test",
     "pilot": "npm run build && node scripts/pilot.mjs",
     "release:local": "npm run build && node scripts/release-local.mjs",
     "serve:local": "node scripts/serve-local.mjs",
@@ -21,6 +23,7 @@
     "ws": "^8.23.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "csv-parse": "^7.0.3",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",

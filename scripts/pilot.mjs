@@ -74,6 +74,10 @@ async function start() {
 
 async function rehearse() {
   await start();
+  const demo = await (await request(server.organizer,'/api/demo')).json();
+  assert.equal(demo.repaired.visits.length,24);
+  assert.equal(demo.changes.length,4);
+  assert.equal(demo.repaired.shortfalls.length,0);
   await request(server.organizer,'/api/events',{method:'POST',status:201,body:event});
   const initial = (await organizer('/schedule',{method:'POST',status:201})).schedule;
   assert.equal(initial.visits.length,24);

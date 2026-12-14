@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import { Events } from './events.jsx';
 import { Portal } from './portals.jsx';
+import { Brand, Icon } from './ui.jsx';
+import { Demo } from './demo.jsx';
 
 const plans = [
   ['original', 'Original schedule', 'Finish by 5:00 PM.'],
@@ -101,15 +103,20 @@ function Rehearsal() {
 function App() {
   const [route, setRoute] = useState(() => location.hash.slice(1));
   useEffect(() => {
-    const change = () => setRoute(location.hash.slice(1));
+    const change = () => {setRoute(location.hash.slice(1)); window.scrollTo(0,0);};
     window.addEventListener('hashchange',change);
     return () => window.removeEventListener('hashchange',change);
   }, []);
-  const events = route === 'events' || route.startsWith('events/');
+  const events = !route || route === 'events' || route.startsWith('events/');
   if (location.pathname === '/portal-app' || route.startsWith('access/')) return <Portal route={route}/>;
-  return <><header><div className="bar"><span className="brand"><i aria-hidden="true"><b></b><b></b><b></b></i>ThirdPass</span>
-    <nav aria-label="Organizer workspace"><a href="#events" aria-current={events ? 'page' : undefined}>Events</a><a href="#rehearsal" aria-current={!events ? 'page' : undefined}>Sample rehearsal</a></nav>
-  </div></header>{events ? <Events route={route}/> : <Rehearsal/>}</>;
+  return <><header><div className="bar"><a href="#events"><Brand/></a>
+    <nav aria-label="Organizer workspace">
+      <a href="#events" aria-current={events ? 'page' : undefined}><Icon name="events"/>Events</a>
+      <a href="#demo" aria-current={route==='demo' ? 'page' : undefined}><Icon name="play"/>Demo</a>
+      <a href="#rehearsal" aria-current={route==='rehearsal' ? 'page' : undefined}><Icon name="lab"/>Rehearsal</a>
+    </nav>
+    <span className="workspace"><Icon name="shield" size={16}/>Organizer workspace</span>
+  </div></header>{events ? <Events route={route || 'events'}/> : route==='demo' ? <Demo/> : <Rehearsal/>}</>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

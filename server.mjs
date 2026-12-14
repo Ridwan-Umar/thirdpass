@@ -6,6 +6,7 @@ import { attachLive, notifyEvent } from './src/live.mjs';
 import { fileURLToPath } from 'node:url';
 import { scheduleFinalRound } from './src/schedule.mjs';
 import { serverConfig } from './src/config.mjs';
+import { buildDemo } from './src/demo.mjs';
 
 const event = JSON.parse(readFileSync(new URL('./examples/final-round.json', import.meta.url), 'utf8'));
 const app = express();
@@ -26,6 +27,17 @@ app.use('/api/events', (req, res, next) => {
   }
   next();
 }, events.organizer);
+
+let demo;
+app.get('/api/demo', async (_req,res) => {
+  try {
+    demo ??= buildDemo();
+    res.json(await demo);
+  } catch {
+    demo = undefined;
+    res.status(503).json({error:'Could not prepare the demo.'});
+  }
+});
 
 app.get('/api/rehearsal', (req, res) => {
   const { absent = '', plan = 'original' } = req.query;

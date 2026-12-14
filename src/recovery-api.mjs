@@ -2,7 +2,7 @@ import express from 'express';
 import { Worker } from 'node:worker_threads';
 import { isTime, uuid } from './event-input.mjs';
 
-function calculate(workerData) {
+export function calculate(workerData) {
   return new Promise((resolve,reject) => {
     const worker = new Worker(new URL('./recovery-worker.mjs', import.meta.url), {workerData});
     worker.once('message',resolve);

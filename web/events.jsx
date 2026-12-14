@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { validateEvent, validateRoster } from '../src/event-input.mjs';
 import { importRoster } from '../src/roster-csv.mjs';
+import { Library } from './library.jsx';
+import { Board, Heading, Stats } from './board.jsx';
 import { AccessLinks } from './portals.jsx';
 import { useLiveView } from './use-live-view.jsx';
 import { Recovery } from './recovery.jsx';
@@ -26,8 +28,7 @@ function Roster({ rows, start, end, remove }) {
 function EventSchedule({ event }) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [team, setTeam] = useState('');
-  const [page, setPage] = useState(0);
+  const [revision,setRevision] = useState(0);
   const path = '/' + event.id + '/schedule';
   const {data,error,refresh} = useLiveView('/api/events'+path);
   const schedule = data?.schedule;
@@ -40,36 +41,20 @@ function EventSchedule({ event }) {
     } catch (err) { setActionError(err.message); }
     finally { setBusy(false); }
   }
-  const teams = event.roster.filter(row => row.type === 'team');
-  const visits = schedule?.visits.filter(visit => !team || visit.team === team) ?? [];
-  const pageSize = 30;
-  const pageCount = Math.max(1, Math.ceil(visits.length / pageSize));
-  const currentPage = Math.min(page, pageCount - 1);
-  return <section className="panel event-schedule"><h2>Judging schedule</h2>
-    {actionError && <p role="alert">{actionError}</p>}
+  return <section className="event-schedule">
+    {actionError && <p role="alert" className="notice warning">{actionError}</p>}
     {error ? <div role="alert">{error} <button onClick={refresh}>Retry</button></div>
       : busy || !data ? <p role="status">Opening schedule…</p>
-      : !schedule ? <><p>Assign up to {event.reviews} distinct judges per team between {event.start} and {event.end}.</p>
-        <div className="actions"><button className="primary" onClick={generate}>Generate schedule</button></div></>
+      : !schedule ? <div className="panel"><h2>Judging schedule</h2>
+        <p>Assign up to {event.reviews} distinct judges per team between {event.start} and {event.end}.</p>
+        <div className="actions"><button className="primary" onClick={generate}>Generate schedule</button></div></div>
       : <>
-        <p className="live-count" aria-live="polite">{schedule.visits.filter(v=>v.completedAt).length} of {schedule.visits.length} scheduled visits complete</p>
-        <div className="metrics"><div><span>Visits scheduled</span><strong>{schedule.visits.length}<small> / {schedule.requested}</small></strong></div>
-          <div><span>Teams fully scheduled</span><strong>{teams.length - schedule.shortfalls.length}<small> / {teams.length}</small></strong></div>
-          <div><span>Missing reviews</span><strong>{schedule.requested - schedule.visits.length}</strong></div></div>
-        <Recovery event={event} schedule={schedule} refresh={refresh} onPublished={() => setPage(0)}/>
+        <Stats event={event} schedule={schedule}/>
+        {schedule.shortfalls.length>0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length===1?'team needs':'teams need'} more reviews</summary>
+          <ul>{schedule.shortfalls.map(row=><li key={row.team}>{row.team} · {row.assigned} scheduled · {row.missing} missing</li>)}</ul></details>}
+        <Recovery event={event} schedule={schedule} refresh={refresh} onPublished={()=>setRevision(r=>r+1)}/>
         <Simulation event={event} schedule={schedule} refresh={refresh}/>
-        {schedule.shortfalls.length > 0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length === 1 ? 'team has' : 'teams have'} unscheduled reviews.</summary>
-          <ul>{schedule.shortfalls.map(row => <li key={row.team}>{row.team} · {row.assigned} scheduled · {row.missing} missing</li>)}</ul></details>}
-        <label className="schedule-filter">Filter by team<select value={team} onChange={e => {setTeam(e.target.value);setPage(0);}}>
-          <option value="">All teams</option>{teams.map(row => <option key={row.name}>{row.name}</option>)}</select></label>
-        {visits.length ? <div className="roster-scroll"><table><caption>Visits in start-time order</caption>
-          <thead><tr><th>Time</th><th>Team</th><th>Judge</th><th>Visit</th><th>Status</th></tr></thead>
-          <tbody>{visits.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(visit => <tr key={visit.id}>
-            <td>{visit.start}–{visit.end}</td><th scope="row">{visit.team}</th><td>{visit.judge}</td><td>{visit.round}</td>
-            <td>{visit.completedAt ? 'Complete' : visit.startedAt ? 'In progress' : visit.delayedAt ? 'Delayed' : 'Scheduled'}</td></tr>)}</tbody></table></div> :
-          <p>No visits scheduled{team ? ' for ' + team : ''}.</p>}
-        {pageCount > 1 && <div className="actions"><button disabled={currentPage===0} onClick={() => setPage(currentPage-1)}>Previous</button>
-          <span>Page {currentPage+1} of {pageCount}</span><button disabled={currentPage+1>=pageCount} onClick={() => setPage(currentPage+1)}>Next</button></div>}
+        <Board key={revision} event={event} schedule={schedule}/>
       </>}
   </section>;
 }
@@ -160,16 +145,14 @@ function SavedEvents({ id }) {
   }, [id, attempt]);
   if (error) return <main className="events"><div className="intro"><a href="#events">Events</a><h1>Could not open events</h1><p role="alert">{error}</p></div><button onClick={() => setAttempt(n => n+1)}>Retry</button></main>;
   if (!data) return <main><p role="status">Opening events…</p></main>;
-  if (id) return <main className="events"><div className="intro"><a href="#events">← Events</a><h1>{data.name}</h1><p>{data.date} · {data.start} – {data.end} · {data.minutes} minutes per visit · {data.reviews} reviews per team</p></div>
+  if (!id) return <Library events={data}/>;
+  return <main className="events">
+    <Heading event={data}/>
     <EventSchedule event={data}/>
     <AccessLinks eventId={data.id}/>
-    <section className="panel"><Roster rows={data.roster} start={data.start} end={data.end}/></section></main>;
-  return <main className="events"><div className="intro"><h1>Your events</h1></div>
-    <div className="actions"><a className="primary" href="#events/new">Create event</a>
-      <a href="#events/example">Try the 8-team benchmark</a></div>
-    {data.length ? <div className="event-list">{data.map(event => <a className="panel event-card" key={event.id} href={'#events/'+event.id}>
-      <strong>{event.name}</strong><span>{event.date} · {event.start} – {event.end}</span><small>{event.teams} teams · {event.judges} judges</small></a>)}</div> :
-      <section className="panel"><h2>No saved events yet</h2><p>Create an event to set judging hours and add the roster.</p></section>}</main>;
+    <details className="panel access-links"><summary>Team and judge roster</summary>
+      <Roster rows={data.roster} start={data.start} end={data.end}/></details>
+  </main>;
 }
 
 export function Events({ route }) {
