@@ -82,6 +82,12 @@ test('events persist across restarts and concurrent retries commit one roster', 
   assert.equal((await post(other)).status,201);
   const otherLinks = await (await fetch(api+'/'+other.id+'/links')).json();
   const otherJudge = otherLinks.links.find(row=>row.role==='judge').token;
+  const otherTeam = otherLinks.links.find(row=>row.role==='team').token;
+  const pendingTeam = await (await portal(otherTeam)).json();
+  assert.equal(pendingTeam.tableNumber,1);
+  assert.equal(pendingTeam.event.name,other.name);
+  assert.equal(pendingTeam.event.scheduled,false);
+  assert.equal((await (await portal(otherJudge)).json()).tableNumber,null);
   assert.deepEqual((await (await portal(otherJudge)).json()).visits,[]);
   assert.equal((await portal(otherJudge,action+'/complete','POST')).status,404);
   const completed = await Promise.all([portal(judgeKey,action+'/complete','POST'),portal(judgeKey,action+'/complete','POST')]);
@@ -100,6 +106,7 @@ test('events persist across restarts and concurrent retries commit one roster', 
   assert.equal((await fetch(api+'/'+invalid.id+'/schedule',{method:'POST'})).status,404);
   const list = await (await fetch(api)).json();
   assert.equal(list.length,2);
+  assert.deepEqual(list.map(row=>[row.scheduled,row.visits,row.completed]),[[false,0,0],[true,1,1]]);
   assert.deepEqual([list[0].teams,list[0].judges],[1,1]);
 
   await t.test('simulations stream one comparison per judge without changing the event or creating previews', async () => {

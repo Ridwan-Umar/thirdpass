@@ -69,8 +69,13 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
   router.get('/', async (_req, res) => {
     const { rows } = await pool.query(`SELECT ${fields},
       (SELECT count(*)::int FROM teams WHERE event_id=e.id) AS teams,
-      (SELECT count(*)::int FROM judges WHERE event_id=e.id) AS judges
-      FROM events e ORDER BY created_at DESC, id`);
+      (SELECT count(*)::int FROM judges WHERE event_id=e.id) AS judges,
+      EXISTS (SELECT 1 FROM event_schedules WHERE event_id=e.id) AS scheduled,
+      progress.visits, progress.completed
+      FROM events e CROSS JOIN LATERAL (
+        SELECT count(*)::int AS visits, count(completed_at)::int AS completed
+        FROM judging_visits WHERE event_id=e.id
+      ) progress ORDER BY created_at DESC, id`);
     res.json(rows);
   });
   router.use('/portal', portal);

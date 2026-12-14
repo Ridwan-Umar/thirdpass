@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "benchmark": "node scripts/benchmark.mjs",
+    "benchmark:portal": "node scripts/portal-benchmark.mjs",
     "pilot": "npm run build && node scripts/pilot.mjs",
     "release:local": "npm run build && node scripts/release-local.mjs",
     "serve:local": "node scripts/serve-local.mjs",
