@@ -6,6 +6,7 @@ import { uuid, validateEvent } from './event-input.mjs';
 import { scheduleEvent } from './event-schedule.mjs';
 import { portalRoutes } from './portals.mjs';
 import { liveTopic } from './live.mjs';
+import { registerRecovery } from './recovery-api.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
@@ -21,18 +22,23 @@ async function loadEvent(db, id, lock = false) {
 }
 
 async function readSchedule(db, event) {
-  const header = await db.query('SELECT generated_at FROM event_schedules WHERE event_id=$1', [event.id]);
+  const header = await db.query(`SELECT generated_at, COALESCE((
+    SELECT json_agg(json_build_object('judge',name,'from',to_char(unavailable_from,'HH24:MI')) ORDER BY position)
+    FROM judges WHERE event_id=$1 AND unavailable_from IS NOT NULL), '[]') AS unavailable
+    FROM event_schedules WHERE event_id=$1`, [event.id]);
   if (!header.rowCount) return null;
   const { rows: visits } = await db.query(`SELECT v.id, t.name AS team, j.name AS judge, round,
     to_char(v.starts_at,'HH24:MI') AS start, to_char(v.ends_at,'HH24:MI') AS end,
-    v.completed_at AS "completedAt", v.delayed_at AS "delayedAt"
+    v.completed_at AS "completedAt", v.delayed_at AS "delayedAt", v.started_at AS "startedAt"
     FROM judging_visits v JOIN teams t ON t.id=v.team_id JOIN judges j ON j.id=v.judge_id
     WHERE v.event_id=$1 ORDER BY v.starts_at, j.position`, [event.id]);
   const counts = new Map(event.roster.filter(r => r.type === 'team').map(team => [team.name, 0]));
   for (const visit of visits) counts.set(visit.team, counts.get(visit.team) + 1);
   const shortfalls = Array.from(counts, ([team, assigned]) => ({ team, assigned, missing: event.reviews - assigned }))
     .filter(row => row.missing > 0);
-  return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls };
+  const unavailable = header.rows[0].unavailable;
+  const version = createHash('sha256').update(JSON.stringify([unavailable,visits])).digest('hex');
+  return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls, unavailable, version };
 }
 
 export function eventRoutes(connectionString, notify = () => {}) {
@@ -63,6 +69,7 @@ export function eventRoutes(connectionString, notify = () => {}) {
     if (!uuid.test(id)) return res.status(400).json({ error: 'Invalid event ID.' });
     next();
   });
+  registerRecovery(router, pool, loadEvent, readSchedule, notify);
   router.get('/:id', async (req, res) => {
     const event = await loadEvent(pool, req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });

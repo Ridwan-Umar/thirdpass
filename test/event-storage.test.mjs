@@ -109,4 +109,53 @@ test('events persist across restarts and concurrent retries commit one roster', 
   const list = await (await fetch(api)).json();
   assert.equal(list.length,2);
   assert.deepEqual([list[0].teams,list[0].judges],[1,1]);
+
+  await t.test('recovery detects stale previews and commits a replacement exactly once', async () => {
+    const demo = {...input,id:randomUUID(),reviews:1,roster:[
+      {type:'team',name:'Alpha'}, {type:'team',name:'Beta'}, {type:'team',name:'Gamma'},
+      {type:'judge',name:'Asha'}, {type:'judge',name:'Dev'}, {type:'judge',name:'Noor'}
+    ]};
+    assert.equal((await post(demo)).status,201);
+    const path = api+'/'+demo.id;
+    const read = async () => (await (await fetch(path+'/schedule')).json()).schedule;
+    await fetch(path+'/schedule',{method:'POST'});
+    const before = await read();
+    const links = (await (await fetch(path+'/links')).json()).links;
+    const key = name => links.find(row=>row.name===name).token;
+    const preview = async (absent='Asha') => {
+      const response = await fetch(path+'/recovery',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({absent,departure:'13:00'})});
+      assert.equal(response.status,200);
+      return response.json();
+    };
+    const publish = plan => fetch(path+'/recovery/'+plan.id+'/publish',{method:'POST'});
+    const stale = await preview();
+    assert.deepEqual(await read(),before);
+    const active = before.visits.find(v=>v.judge==='Dev');
+    const finished = before.visits.find(v=>v.judge==='Noor');
+    const former = before.visits.find(v=>v.judge==='Asha');
+    assert.equal((await portal(key('Dev'),'/visits/'+active.id+'/start','POST')).status,200);
+    assert.equal((await publish(stale)).status,409);
+    const next = await preview();
+    await portal(key('Noor'),'/visits/'+finished.id+'/complete','POST');
+    assert.equal((await publish(next)).status,409);
+    const plan = await preview();
+    assert.equal(plan.protectedCount,2);
+    assert.equal(plan.changes.length,1);
+    assert.equal(plan.scheduled,3);
+    const writes = await Promise.all([publish(plan),publish(plan)]);
+    assert.deepEqual(writes.map(r=>r.status),[200,200]);
+    const after = await read();
+    assert.equal(after.visits.length,3);
+    assert.deepEqual(after.unavailable,[{judge:'Asha',from:'13:00'}]);
+    assert.ok(after.visits.find(v=>v.id===active.id).startedAt);
+    assert.ok(after.visits.find(v=>v.id===finished.id).completedAt);
+    assert.ok(!after.visits.some(v=>v.judge==='Asha'));
+    assert.equal((await portal(key('Asha'),'/visits/'+former.id+'/complete','POST')).status,404);
+    const updated = await (await portal(key(former.team))).json();
+    assert.equal(updated.visits[0].judge,plan.changes[0].after.judge);
+    const secondPlan = await preview(updated.visits[0].judge);
+    assert.ok(secondPlan.changes.every(row => row.after?.judge !== 'Asha'));
+    assert.equal((await publish(secondPlan)).status,200);
+  });
 });

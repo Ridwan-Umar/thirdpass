@@ -49,3 +49,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS judges_portal_key ON judges(portal_key);
 CREATE UNIQUE INDEX IF NOT EXISTS teams_portal_key ON teams(portal_key);
 ALTER TABLE judging_visits ADD COLUMN IF NOT EXISTS completed_at timestamptz;
 ALTER TABLE judging_visits ADD COLUMN IF NOT EXISTS delayed_at timestamptz;
+ALTER TABLE judging_visits ADD COLUMN IF NOT EXISTS started_at timestamptz;
+ALTER TABLE judges ADD COLUMN IF NOT EXISTS unavailable_from time;
+CREATE TABLE IF NOT EXISTS recovery_plans (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid NOT NULL REFERENCES event_schedules ON DELETE CASCADE,
+  version text NOT NULL,
+  proposal jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  published_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS recovery_plans_event ON recovery_plans(event_id);
