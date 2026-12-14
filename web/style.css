@@ -69,6 +69,17 @@ time, .waiting { font-size: .78rem; white-space: nowrap; }
 .event-schedule { margin-bottom:16px; }
 .schedule-filter { display:block; max-width:250px; margin-block:14px; font-weight:600; font-size:.86rem; }
 .event-schedule summary { cursor:pointer; }
+.recovery { margin:16px 0; }
+.recovery details { padding:14px 16px; background:#f3f7f4; border-radius:9px; }
+.recovery summary { color:#194b38; font-weight:650; }
+.recovery p,.recovery .notice { margin-block:10px; }
+.recovery small { display:block; color:#53665b; }
+.recovery fieldset { min-width:0; margin:10px 0 0; }
+.recovery h3 { margin:0; letter-spacing:-.02em; }
+.recovery .proposal { padding-top:12px; border-top:1px solid #cbded3; }
+.recovery .actions:last-child { margin-bottom:0; }
+.recovery button:disabled { opacity:.55; cursor:default; }
+.recovery .absences { font-size:.92rem; color:#76400f; }
 .portal { max-width:720px; padding-bottom:32px; }
 .portal .panel,.access-links { margin-bottom:16px; }
 .portal button { min-height:44px; }

@@ -63,7 +63,7 @@ function Itinerary({token}) {
   const {visits,event,role,name,tableNumber} = data;
   const judge = role === 'judge';
   const done = visits.filter(v=>v.completedAt).length;
-  const next = visits.find(v=>!v.completedAt);
+  const next = visits.find(v=>v.startedAt && !v.completedAt) || visits.find(v=>!v.completedAt);
   const target = judge ? visits.length : event.reviews;
   return <main className="portal events"><div className="intro"><p className="kicker">{event.name} / {judge ? 'Judge' : 'Participant'}</p>
     <h1>{name}</h1><p>{event.date}{!judge && ' · Table '+tableNumber}</p></div>
@@ -71,7 +71,10 @@ function Itinerary({token}) {
       {next ? <><strong className="next-name">{judge ? next.team : next.judge}</strong>
         <p>{next.start}–{next.end} · Table {next.tableNumber} · Visit {next.round}</p>
         {next.delayedAt && <p className="notice warning" role="status">Judge reported a delay. The assigned time is shown above.</p>}
-        {judge && <div className="actions"><button className="primary" disabled={saving} onClick={() => update(next,'complete')}>Mark complete</button>
+        {next.startedAt && <p className="notice" role="status">Visit in progress</p>}
+        {judge && <div className="actions">
+          {!next.startedAt && <button className="primary" disabled={saving} onClick={() => update(next,'start')}>Start visit</button>}
+          <button className={next.startedAt ? 'primary' : ''} disabled={saving} onClick={() => update(next,'complete')}>Mark complete</button>
           <button disabled={saving || Boolean(next.delayedAt)} onClick={() => update(next,'delay')}>Report delay</button></div>}</> :
         <p>{!event.scheduled ? 'Waiting for the organizer to generate a schedule.' :
           visits.length ? 'All scheduled visits are complete.' : 'No visits have been assigned.'}</p>}
@@ -80,7 +83,7 @@ function Itinerary({token}) {
     <section className="panel"><h2>Visit progress</h2><p aria-live="polite"><strong>{done} of {target}</strong> reviews complete</p>
       {!judge && event.scheduled && visits.length < target && <p>{target-visits.length} requested reviews still need a slot.</p>}
       <ol className="itinerary">{visits.map(v => <li key={v.id}><span><b>{judge ? v.team : v.judge}</b><small>{v.start}–{v.end} · Table {v.tableNumber}</small></span>
-        <span className="visit-state">{v.completedAt ? 'Complete' : v.delayedAt ? 'Delayed' : 'Scheduled'}</span></li>)}</ol>
+        <span className="visit-state">{v.completedAt ? 'Complete' : v.startedAt ? 'In progress' : v.delayedAt ? 'Delayed' : 'Scheduled'}</span></li>)}</ol>
     </section>
     <button onClick={remember}>{saved ? 'Forget link on this device' : 'Remember link on this device'}</button>
   </main>;

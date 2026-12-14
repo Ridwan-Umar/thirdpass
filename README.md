@@ -50,6 +50,19 @@ Open a saved event, generate its schedule, then expand **Judge and team links**.
 
 The judge sees the next team, its table and its scheduled window. **Report delay** flags the visit for the team and organizer. **Mark complete** records a timestamp once, including after a retried request. The participant sees their next judge and progress towards the event's review target. Table numbers follow team roster order. WebSocket notifications refresh open screens after a change; reconnecting clients reload their current view.
 
+## Recover a schedule when a judge leaves
+
+1. Judges can tap **Start visit** to protect a visit currently underway. They can still mark a visit complete directly.
+2. In a scheduled event, open **Recover schedule**, select the departing judge, and set **Unavailable from**. The time starts at the event opening so you can rehearse a no-show. For a mid-event departure, enter the actual local time.
+3. Select **Preview changes**. Review the proposed judges and times, protected visits, and any outstanding reviews. **Discard preview** leaves all assignments in place.
+4. Select **Publish changes** to update the timetable and notify the portals. Published departures last through the end of judging. If a judge starts, delays, or completes a visit while you are reviewing changes, refresh the preview before publishing.
+
+Recovery preserves all appointments starting before the selected time, even if they still await a completion tap. It also preserves visits marked in progress or complete. A delayed visit remains eligible for reassignment until it starts. The summary counts assigned visits, including these protected appointments.
+
+The planner keeps eligible assignments and tries to fill gaps directly. When this falls short of the capacity bound, it uses HiGHS in a worker thread to maximize scheduled reviews, then retain as many original team, judge and time combinations as possible. One variable represents a potential team, judge and time combination. Constraints enforce availability, review targets, distinct judges and one visit per team and judge per slot. Problems above 30,000 variables or without a proven optimum within the five-second solver limit use the direct plan, marked with a warning.
+
+PostgreSQL stores a preview against a fingerprint of the schedule, visit states and recorded departures. Publication locks the event and visits, verifies the fingerprint and applies the changes in one transaction. Retrying a published preview returns success. Old visit IDs cannot update reassigned visits.
+
 ### Two phones on a local network
 
 The organizer stays on the host computer at `http://127.0.0.1:4317`. For a trusted-network rehearsal, set the following in the project's ignored `.env`, replacing the example IP with the host computer's LAN address, then restart the server. The extra listener serves only the portal API and frontend. Give judges and teams the links generated in the organizer workspace.

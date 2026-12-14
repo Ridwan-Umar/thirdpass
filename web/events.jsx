@@ -3,6 +3,7 @@ import { validateEvent, validateRoster } from '../src/event-input.mjs';
 import { importRoster } from '../src/roster-csv.mjs';
 import { AccessLinks } from './portals.jsx';
 import { useLiveView } from './use-live-view.jsx';
+import { Recovery } from './recovery.jsx';
 
 async function request(path, options) {
   const response = await fetch('/api/events' + path, options);
@@ -40,6 +41,8 @@ function EventSchedule({ event }) {
   const teams = event.roster.filter(row => row.type === 'team');
   const visits = schedule?.visits.filter(visit => !team || visit.team === team) ?? [];
   const pageSize = 30;
+  const pageCount = Math.max(1, Math.ceil(visits.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
   return <section className="panel event-schedule"><h2>Judging schedule</h2>
     {actionError && <p role="alert">{actionError}</p>}
     {error ? <div role="alert">{error} <button onClick={refresh}>Retry</button></div>
@@ -51,18 +54,19 @@ function EventSchedule({ event }) {
         <div className="metrics"><div><span>Visits scheduled</span><strong>{schedule.visits.length}<small> / {schedule.requested}</small></strong></div>
           <div><span>Teams fully scheduled</span><strong>{teams.length - schedule.shortfalls.length}<small> / {teams.length}</small></strong></div>
           <div><span>Missing reviews</span><strong>{schedule.requested - schedule.visits.length}</strong></div></div>
-        {schedule.shortfalls.length > 0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length === 1 ? 'team needs' : 'teams need'} more visits than this roster and judging window allow.</summary>
+        <Recovery event={event} schedule={schedule} refresh={refresh} onPublished={() => setPage(0)}/>
+        {schedule.shortfalls.length > 0 && <details className="notice warning"><summary>{schedule.shortfalls.length} {schedule.shortfalls.length === 1 ? 'team has' : 'teams have'} unscheduled reviews.</summary>
           <ul>{schedule.shortfalls.map(row => <li key={row.team}>{row.team} · {row.assigned} scheduled · {row.missing} missing</li>)}</ul></details>}
         <label className="schedule-filter">Filter by team<select value={team} onChange={e => {setTeam(e.target.value);setPage(0);}}>
           <option value="">All teams</option>{teams.map(row => <option key={row.name}>{row.name}</option>)}</select></label>
         {visits.length ? <div className="roster-scroll"><table><caption>Visits in start-time order</caption>
           <thead><tr><th>Time</th><th>Team</th><th>Judge</th><th>Visit</th><th>Status</th></tr></thead>
-          <tbody>{visits.slice(page * pageSize, (page + 1) * pageSize).map(visit => <tr key={visit.id}>
+          <tbody>{visits.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(visit => <tr key={visit.id}>
             <td>{visit.start}–{visit.end}</td><th scope="row">{visit.team}</th><td>{visit.judge}</td><td>{visit.round}</td>
-            <td>{visit.completedAt ? 'Complete' : visit.delayedAt ? 'Delayed' : 'Scheduled'}</td></tr>)}</tbody></table></div> :
+            <td>{visit.completedAt ? 'Complete' : visit.startedAt ? 'In progress' : visit.delayedAt ? 'Delayed' : 'Scheduled'}</td></tr>)}</tbody></table></div> :
           <p>No visits scheduled{team ? ' for ' + team : ''}.</p>}
-        {visits.length > pageSize && <div className="actions"><button disabled={page===0} onClick={() => setPage(page-1)}>Previous</button>
-          <span>Page {page+1} of {Math.ceil(visits.length/pageSize)}</span><button disabled={(page+1)*pageSize>=visits.length} onClick={() => setPage(page+1)}>Next</button></div>}
+        {pageCount > 1 && <div className="actions"><button disabled={currentPage===0} onClick={() => setPage(currentPage-1)}>Previous</button>
+          <span>Page {currentPage+1} of {pageCount}</span><button disabled={currentPage+1>=pageCount} onClick={() => setPage(currentPage+1)}>Next</button></div>}
       </>}
   </section>;
 }
