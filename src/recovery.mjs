@@ -34,7 +34,15 @@ async function optimize(candidates, capacity, keepWeight) {
 const pairKey = (a,b) => JSON.stringify([a,b]);
 const visitKey = v => JSON.stringify([v.team,v.judge,v.start]);
 
-export async function planRecovery(event, schedule, absent, departure) {
+export function planRecovery(event, schedule, absent, departure) {
+  return buildPlan(event, schedule, absent, departure, true);
+}
+
+export function firstAvailable(event, schedule, absent, departure) {
+  return buildPlan(event, schedule, absent, departure, false);
+}
+
+async function buildPlan(event, schedule, absent, departure, allowMoves) {
   const fixed = [], pending = [];
   for (const visit of schedule.visits) {
     if (visit.completedAt || visit.startedAt || visit.start < departure) fixed.push(visit);
@@ -81,27 +89,36 @@ export async function planRecovery(event, schedule, absent, departure) {
     remaining.set(team,remaining.get(team)-1);
     baseline.push(option);
   }
-  const candidates = [];
-  const maxVariables = 30000;
-  let overflow = false;
   for (const v of pending) {
     if (!unavailable.has(v.judge) && !(teamFree.get(v.team) > v.start)) tryPlace({...v, original:v});
   }
+  const eligible = (team, slot) => !(teamFree.get(team) > slot.start) && !seen.has(pairKey(team,slot.judge));
   for (const team of teams) {
-    if (!capacity.get(team)) continue;
+    if (!remaining.get(team)) continue;
     for (const slot of slots) {
-      if (teamFree.get(team) > slot.start || seen.has(pairKey(team,slot.judge))) continue;
-      const option = {team,...slot};
-      option.original = originals.get(visitKey(option));
-      if (candidates.length < maxVariables) candidates.push(option);
-      else overflow = true;
-      if (!option.original) tryPlace(option);
-      if (overflow && !remaining.get(team)) break;
+      if (eligible(team,slot)) tryPlace({team,...slot});
+      if (!remaining.get(team)) break;
     }
   }
   const bound = Math.min(slots.length, teams.length * event.reviews - fixed.length);
-  const solved = baseline.length === bound ? baseline :
-    overflow ? null : await optimize(candidates, capacity, pending.length + 1);
+  let solved = baseline.length === bound ? baseline : null;
+  // Both strategies can stop here if the cheap pass filled all possible slots.
+  // Only ThirdPass can displace another pending assignment to make room.
+  if (!solved && allowMoves) {
+    const candidates = [];
+    const maxVariables = 30000;
+    collect: for (const team of teams) {
+      if (!capacity.get(team)) continue;
+      for (const slot of slots) {
+        if (!eligible(team,slot)) continue;
+        const option = {team,...slot};
+        option.original = originals.get(visitKey(option));
+        candidates.push(option);
+        if (candidates.length > maxVariables) break collect;
+      }
+    }
+    if (candidates.length <= maxVariables) solved = await optimize(candidates, capacity, pending.length + 1);
+  }
   const selected = solved ?? baseline;
   selected.sort((a,b) => a.start.localeCompare(b.start) || a.team.localeCompare(b.team));
   const counts = new Map(teams.map(team => [team, event.reviews - capacity.get(team)]));
