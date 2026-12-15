@@ -7,6 +7,7 @@ const channel = typeof BroadcastChannel==='function' ? new BroadcastChannel('thi
 export function useAccount(enabled) {
   const [user,setUser] = useState();
   const [error,setError] = useState('');
+  const [canRetry,setCanRetry] = useState(false);
   const [busy,setBusy] = useState(false);
   const submitting = useRef(false);
   const sequence = useRef(0);
@@ -21,6 +22,7 @@ export function useAccount(enabled) {
       const response = await fetch(endpoint+action,checking ? {cache:'no-store'} : {
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)
       });
+      if (response.status>=500) throw new Error('The organizer workspace is temporarily unavailable. Try again in a moment.',{cause:'unavailable'});
       const data = response.status===204 ? {} : await response.json();
       if (id!==sequence.current) return;
       if (!response.ok && !(checking && response.status===401)) throw new Error(data.error || 'Please try again.');
@@ -33,7 +35,9 @@ export function useAccount(enabled) {
     } catch (err) {
       if (id!==sequence.current) return;
       if (checking) setUser(null);
-      setError(err.message);
+      setCanRetry(checking || err.cause==='unavailable' || err instanceof TypeError || err instanceof SyntaxError);
+      setError(err instanceof TypeError || err instanceof SyntaxError
+        ? 'Could not reach the server. Check your connection and try again.' : err.message);
     } finally {
       if (id===sequence.current) { submitting.current=false; setBusy(false); }
     }
@@ -51,11 +55,11 @@ export function useAccount(enabled) {
       channel?.removeEventListener('message',check);
     };
   },[enabled]);
-  return {user,busy,error,update,clear:()=>setError('')};
+  return {user,busy,error,canRetry,update,clear:()=>setError('')};
 }
 
-export function SignIn({account}) {
-  const [create,setCreate] = useState(false);
+export function SignIn({account,register}) {
+  const [create,setCreate] = useState(register);
   const [visible,setVisible] = useState(false);
   function submit(e) {
     e.preventDefault();
@@ -63,32 +67,24 @@ export function SignIn({account}) {
   }
   return <main className="welcome">
     <section className="pitch">
-      <div className="kicker"><Icon name="calendar"/>Project expo judging</div>
-      <h2>Keep every team<br/>on schedule.</h2>
-      <p>Match teams with judges, track reviews and reassign visits when plans change.</p>
-      <div className="sample-board" aria-hidden="true">
-        <div className="split"><b>Innovate Expo</b><span>Sample schedule</span></div>
-        <div className="mini-grid">
-          <span/><b>Asha</b><b>Kabir</b><b>Noor</b>
-          <time>14:10</time><b>Orbit</b><b>Pixel</b><b>Prism</b>
-          <time>14:15</time><i>Away</i><b>Vector</b><b>Bluebird</b>
-          <time>14:20</time><i>Away</i><b>Sprout</b><b>Mosaic</b>
-        </div>
-      </div>
+      <img src="/expo.webp" width="1402" height="1122" alt=""/>
+      <h2>Every team judged.<br/>Right on time.</h2>
       <a href="#demo"><Icon name="play"/>Try the interactive demo</a>
     </section>
     <section className="credentials">
       <span className="kicker"><Icon name="shield" size={16}/>Organizer workspace</span>
       <h1>{create?'Create an account':'Sign in'}</h1>
       <p>{create?'Set up a private library for your events.':'Open your events and judging schedules.'}</p>
+      {account.error && <p role="alert">{account.error} {account.canRetry && <button type="button" className="text-action"
+        disabled={account.busy} onClick={()=>{account.clear();account.update();}}>Retry connection</button>}</p>}
       <form onSubmit={submit}>
-        {create && <label>Full name<input required name="name" autoComplete="name" maxLength={80}/></label>}
-        <label>Email<input required type="email" name="email" autoComplete="username" maxLength={254}/></label>
+        {create && <label>Full name<input placeholder="Your name" required name="name" autoComplete="name" maxLength={80}/></label>}
+        <label>Email<input placeholder="you@example.com" required type="email" name="email" autoComplete="username" maxLength={254}/></label>
         <label htmlFor="password">Password</label>
         <div className="password">
-          <input required type={visible?'text':'password'} name="password" id="password" minLength={12} maxLength={128}
+          <input placeholder={create?'At least 12 characters':'Enter your password'} required type={visible?'text':'password'} name="password" id="password" minLength={12} maxLength={128}
             autoComplete={create?'new-password':'current-password'}/>
-          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?'Hide':'Show'}</button>
+          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)} aria-label={visible?'Hide password':'Show password'}><Icon name={visible?'shield':'eye'}/></button>
         </div>
         {create && <small>Use at least 12 characters.</small>}
         <button className="primary" disabled={account.busy}>{account.busy?'Please wait…':create?'Create account':'Sign in'}</button>

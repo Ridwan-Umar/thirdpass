@@ -6,8 +6,15 @@ import { fixture } from '../examples/benchmark.mjs';
 import { rehearse } from '../src/rehearsal.mjs';
 import sample from '../examples/final-round.json';
 
-function CustomSchedule() {
-  const [sizes,setSizes] = useState([12,4,60,3]);
+function CustomSchedule({query}) {
+  const [sizes,setSizes] = useState(()=>{
+    const params = new URLSearchParams(query);
+    const size = (key,max,fallback)=>{
+      const value=Number(params.get(key));
+      return Number.isInteger(value) && value>0 && value<=max ? value : fallback;
+    };
+    return [size('teams',180,12),size('judges',24,4),60,size('reviews',5,3)];
+  });
   const [teams,judges,minutes,reviews] = sizes;
   const {event,schedule} = fixture(teams,judges,minutes/5,reviews);
   const missing = schedule.requested - schedule.visits.length;
@@ -107,7 +114,7 @@ function Rehearsal() {
     </main>;
 }
 
-export function DemoSection({finalRound,custom,example}) {
+export function DemoSection({finalRound,custom,example,query}) {
   const [view,setView] = useState('Organizer');
   return <div className="events demo">
     <div className="demo-bar"><div className="split">
@@ -121,6 +128,6 @@ export function DemoSection({finalRound,custom,example}) {
           onClick={()=>setView(item)}>{item}</button>)}
       </div>}
     </div></div>
-    {custom ? <CustomSchedule/> : finalRound ? <Rehearsal/> : <RepairDemo example={example} view={view} setView={setView}/>}
+    {custom ? <CustomSchedule query={query} key={query}/> : finalRound ? <Rehearsal/> : <RepairDemo example={example} view={view} setView={setView}/>}
   </div>;
 }
