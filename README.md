@@ -60,7 +60,7 @@ These are synthetic tests. Coverage means every requested visit has a slot. The 
 
 ## Cloud deployment
 
-The [deployment guide](docs/operations.md#deploy-the-full-app) covers the Vercel frontend, Render API and Neon database. Open `/#demo` on the Vercel domain for a walkthrough without an account and `/#events` for the organizer workspace.
+The [deployment guide](docs/operations.md#deploy-the-full-app) covers the Vercel frontend, Railway API and Neon database. Open `/#demo` on the Vercel domain for a walkthrough without an account and `/#events` for the organizer workspace.
 
 ## Development
 

@@ -16,14 +16,18 @@ function httpsOrigin(value, name) {
 export function serverConfig(env) {
   const organizerPort = port(env.PORT,4317);
   const host = env.PORTAL_HOST;
-  // Vercel proxies /api to Render. Browsers connect directly for WebSockets.
+  // Vercel proxies /api to Railway. Browsers connect directly for WebSockets.
   // NODE_ENV alone must never expose a developer's local event database.
-  if (env.FRONTEND_ORIGIN || env.RENDER_EXTERNAL_URL || env.RENDER === 'true') {
+  if (env.FRONTEND_ORIGIN || env.RAILWAY_PUBLIC_DOMAIN || env.RAILWAY_SERVICE_ID) {
     if (host || env.PORTAL_PORT || env.PORTAL_ORIGIN) throw new Error('Use one listener for the hosted app.');
     if (!env.DATABASE_URL) throw new Error('Hosted mode requires DATABASE_URL.');
     const publicOrigin = httpsOrigin(env.FRONTEND_ORIGIN,'FRONTEND_ORIGIN');
-    const apiOrigin = httpsOrigin(env.RENDER_EXTERNAL_URL,'RENDER_EXTERNAL_URL');
-    return {organizerPort,publicOrigin,apiOrigin,listenHost:env.RENDER==='true' ? '0.0.0.0' : '127.0.0.1'};
+    const domain = env.RAILWAY_PUBLIC_DOMAIN;
+    if (!domain || !/^[a-z0-9-]+\.up\.railway\.app$/.test(domain)) {
+      throw new Error('Generate a public Railway domain before starting the API.');
+    }
+    return {organizerPort,publicOrigin,apiOrigin:'https://'+domain,
+      listenHost:env.RAILWAY_SERVICE_ID ? '0.0.0.0' : '127.0.0.1'};
   }
   if (!host) {
     if (env.PORTAL_ORIGIN || env.PORTAL_PORT) throw new Error('Set PORTAL_HOST to enable a separate portal.');

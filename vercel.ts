@@ -1,7 +1,7 @@
-// Only this non-secret Render URL goes to the browser. Store DATABASE_URL on Render.
+// Only the public Railway URL goes to the browser. Store DATABASE_URL on Railway.
 const api = process.env.THIRDPASS_API_ORIGIN;
-if (!api || !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(api)) {
-  throw new Error('Set THIRDPASS_API_ORIGIN to the HTTPS Render service origin without a trailing slash.');
+if (!api || !/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(api)) {
+  throw new Error('Set THIRDPASS_API_ORIGIN to the HTTPS Railway service origin without a trailing slash.');
 }
 const socket = api.replace('https:', 'wss:');
 

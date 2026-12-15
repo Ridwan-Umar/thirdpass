@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import express from 'express';
 
 test('hosted frontend loads sample data offline and sends API calls to its own domain',async ({page})=>{
-  const api = 'https://thirdpass-test.onrender.com';
+  const api = 'https://thirdpass-test.up.railway.app';
   const out = 'dist/frontend';
   execFileSync(process.execPath,['scripts/build-frontend.mjs'],{
     env:{...process.env,THIRDPASS_API_ORIGIN:api,DATABASE_URL:'postgres://private.test/do-not-ship'}

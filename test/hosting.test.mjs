@@ -10,12 +10,13 @@ import { benchmarkEvent } from '../examples/benchmark.mjs';
 import { startTestServer } from '../scripts/isolated-server.mjs';
 
 const origin = 'https://expo.example.test';
-const host = 'api.example.test';
-test('Render uses its assigned port and requires an explicit HTTPS frontend',()=>{
-  const env = {RENDER:'true',PORT:'10000',DATABASE_URL:'postgres://db.example.test/expo',
-    RENDER_EXTERNAL_URL:'https://'+host,FRONTEND_ORIGIN:origin};
+const host = 'thirdpass-test.up.railway.app';
+test('Railway uses its assigned port and requires a public domain and HTTPS frontend',()=>{
+  const env = {RAILWAY_SERVICE_ID:'test',PORT:'10000',DATABASE_URL:'postgres://db.example.test/expo',
+    RAILWAY_PUBLIC_DOMAIN:host,FRONTEND_ORIGIN:origin};
   assert.deepEqual(serverConfig(env),{organizerPort:10000,listenHost:'0.0.0.0',publicOrigin:origin,apiOrigin:'https://'+host});
-  for (const invalid of [{DATABASE_URL:''},{FRONTEND_ORIGIN:''},{RENDER_EXTERNAL_URL:''},
+  for (const invalid of [{DATABASE_URL:''},{FRONTEND_ORIGIN:''},{RAILWAY_PUBLIC_DOMAIN:''},
+    {RAILWAY_PUBLIC_DOMAIN:'https://'+host},{RAILWAY_PUBLIC_DOMAIN:host+'.invalid'},
     {FRONTEND_ORIGIN:'http://expo.example.test'},{FRONTEND_ORIGIN:origin+'/path'},{PORTAL_HOST:'127.0.0.1'}]) {
     assert.throws(()=>serverConfig({...env,...invalid}));
   }

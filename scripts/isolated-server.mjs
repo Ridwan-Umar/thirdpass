@@ -7,7 +7,7 @@ export async function startTestServer(databaseUrl, root = process.cwd(), hosted 
     cwd:root, execArgv:[], silent:true, windowsHide:true,
     env:{...process.env,NODE_ENV:'production',DATABASE_URL:databaseUrl,
       FRONTEND_ORIGIN:hosted?'https://expo.example.test':'',
-      RENDER_EXTERNAL_URL:hosted?'https://api.example.test':'',RENDER:'',
+      RAILWAY_PUBLIC_DOMAIN:hosted?'thirdpass-test.up.railway.app':'',RAILWAY_SERVICE_ID:'',
       PORT:'0',PORTAL_HOST:hosted?'':'127.0.0.1',PORTAL_PORT:hosted?'':'0',PORTAL_ORIGIN:''}
   });
   server.stdout.resume();

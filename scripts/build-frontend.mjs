@@ -3,8 +3,8 @@ import { cp, copyFile, mkdir } from 'node:fs/promises';
 import { buildDemo } from '../src/demo.mjs';
 
 const origin = process.env.THIRDPASS_API_ORIGIN;
-if (!origin || !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(origin)) {
-  throw new Error('Set THIRDPASS_API_ORIGIN to the HTTPS Render origin with no trailing slash.');
+if (!origin || !/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(origin)) {
+  throw new Error('Set THIRDPASS_API_ORIGIN to the HTTPS Railway origin with no trailing slash.');
 }
 const out = 'dist/frontend';
 await mkdir(out,{recursive:true});
