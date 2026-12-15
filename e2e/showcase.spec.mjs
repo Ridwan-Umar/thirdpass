@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import express from 'express';
 
-test('the static recruiter demo works without any app API',async ({page})=>{
+test('the standalone demo works without API access',async ({page})=>{
   const out = '.local/showcase';
   execFileSync(process.execPath,['scripts/build-showcase.mjs',out]);
   const server = express().use(express.static(out)).listen(0,'127.0.0.1');
@@ -15,6 +15,7 @@ test('the static recruiter demo works without any app API',async ({page})=>{
       if (request.url().includes('/api/')) failures.push(request.url());
     });
     await page.goto('http://127.0.0.1:'+server.address().port);
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     await expect(page.locator('.slot')).toHaveCount(24);
     await page.getByRole('button',{name:'Preview repair'}).click();
     await page.getByRole('button',{name:'Apply demo repair'}).click();

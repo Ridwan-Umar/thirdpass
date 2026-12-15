@@ -15,7 +15,7 @@ const out = 'dist/frontend';
 await mkdir(out,{recursive:true});
 await cp('web/public',out,{recursive:true});
 await copyFile('web/index.html',out+'/index.html');
-// A recruiter can exercise all three sample scenarios while the API is asleep.
+// Bundle the sample schedule so the demo works while the API is asleep.
 await build({
   entryPoints:['web/main.jsx'],bundle:true,minify:true,outfile:out+'/assets/main.js',
   define:{LIVE_ORIGIN:JSON.stringify(origin),SAMPLE_EXPO:JSON.stringify(await buildDemo())}

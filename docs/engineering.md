@@ -2,26 +2,24 @@
 
 ## Architecture
 
-The organizer and portal listeners run in the same Node.js process. The organizer signs in with an email and password. The [account routes](../src/auth.mjs) use salted scrypt password hashes. A seven-day HttpOnly, SameSite=Strict cookie carries a random session token. PostgreSQL stores a digest of that token and its expiry. Signing out deletes the session. The server filters the library by organizer and checks ownership before any event route, including schedule changes, simulations and invitation links. The separate portal listener mounts only role-scoped event routes. The [private launcher](../scripts/serve-local.mjs) keeps both listeners on the laptop.
+The [React frontend](../web/main.jsx) runs on Vercel. It sends HTTP requests to `/api` on the same domain. [Vercel rewrites](../vercel.json) forward those requests to the [Express server](../server.mjs) on Railway. WebSockets connect directly to Railway.
 
 ```mermaid
 flowchart LR
-  O[Organizer dashboard] -->|HTTP| A[Organizer listener]
-  J[Judge PWA] -->|Private link| P[Portal listener]
-  T[Participant view] -->|Private link| P
-  A --> E[Express event routes]
-  P --> R[Role-scoped routes]
-  E --> DB[(PostgreSQL)]
-  R --> DB
-  E --> G[Schedule generator]
-  E --> W[Worker threads]
-  W --> H[HiGHS and first available]
-  E --> L[Live updates]
-  R --> L
-  L -. WebSocket refresh .-> O
-  L -. WebSocket refresh .-> J
-  L -. WebSocket refresh .-> T
+  B[Organizer, judge or participant] -->|HTTPS| V[Vercel]
+  V -->|API requests| A[Express on Railway]
+  A --> D[(PostgreSQL on Neon)]
+  A --> G[Schedule generator]
+  A --> W[Repair and simulation workers]
+  W --> H[HiGHS]
+  A -. WebSocket notification .-> B
 ```
+
+The [local Windows launcher](../scripts/serve-local.mjs) runs the same server with separate organizer and portal listeners on the loopback interface. The hosted app uses a single listener.
+
+### Accounts and live updates
+
+The [account routes](../src/auth.mjs) hash passwords with scrypt and a random salt. A seven-day HttpOnly, SameSite=Strict cookie carries a random session token. PostgreSQL stores its digest and expiry. Signing out deletes the session. The API checks ownership before opening or modifying an event. [Portal routes](../src/portals.mjs) use a separate token for each judge or team.
 
 Each client gets an opaque event topic from an authorized HTTP response. A WebSocket message says only that the client should refresh. The client reads the current state again using its own access rights. Reconnecting triggers another read. The in-memory topic map is local to one process, so multiple server replicas would need coordinated notifications.
 
@@ -104,6 +102,9 @@ Install development packages with `npm ci`. Run `npm run test:ui` with Chrome in
 
 The [browser suite](../e2e/judging.spec.mjs) exercises the demo repair, mobile filtering, simulation, role updates and publication. The [pilot](operations.md#run-an-automated-pilot) additionally verifies restart persistence. Both use synthetic events. Neither measures the experience of real attendees on a venue network.
 
-## Hosted application
+## Current limitations
 
-The [cloud configuration](operations.md#deploy-the-full-app) uses Vercel for static assets and same-origin HTTP requests. Railway checks the HTTPS origin, serves the API and accepts live connections directly from the frontend. Only an opaque notification topic goes to the socket. The demo runs from a sample event prepared at build time. Before handling sensitive real-world rosters, add account verification, password recovery and shared limits on sign-in attempts. Other priorities include expiring or revoking role links, tracking optimizer resource usage and testing backups and restores. The current portal can display an offline message, but visit updates require a live connection.
+- Organizer accounts have no email verification or password reset. Sign-in limits are per process.
+- Judge and team links act as credentials. They currently have no expiry or individual revocation control.
+- The portal shows an offline message when it cannot load. Recording visits requires a connection.
+- The benchmarks use generated schedules and local clients. The app has yet to be tested on a venue network.
