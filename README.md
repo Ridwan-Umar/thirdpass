@@ -2,7 +2,7 @@
 
 ThirdPass schedules judging visits at hackathons and project expos. When a judge leaves, the organizer can preview a repair, protect work already in progress and publish the changes to judge and team screens.
 
-**[Try the live demo](https://thirdpass.vercel.app/#demo)** · [Organizer sign-in](https://thirdpass.vercel.app/#events) · [Watch the short demo](docs/thirdpass-demo.webm)
+**[Open ThirdPass](https://thirdpass.vercel.app/)** · [Try a repair](https://thirdpass.vercel.app/#demo) · [Organizer sign-in](https://thirdpass.vercel.app/#events) · [Watch the short demo](docs/thirdpass-demo.webm)
 
 ![A repaired schedule for eight teams. Four visits moved and the twelve completed visits stayed in place.](docs/images/repaired.png)
 
@@ -10,7 +10,7 @@ ThirdPass schedules judging visits at hackathons and project expos. When a judge
 
 Open [Schedule repair](https://thirdpass.vercel.app/#demo), select **Preview repair**, then **Apply demo repair**. Four visits move when Asha leaves. Check the **Judge** and **Participant** views to see the updated itineraries. The 12 completed reviews stay in place.
 
-Use **Custom schedule** in the demo to generate a timetable from your own counts, up to 180 teams and 24 judges. The examples use sample data and require no login.
+Enter your counts in the [schedule builder](https://thirdpass.vercel.app/#builder) to preview up to 180 teams and 24 judges. Choose **Open full schedule** to adjust the time window. Select any team in the grid or list to see its itinerary. The examples use sample data and require no login.
 
 ## Run locally
 
