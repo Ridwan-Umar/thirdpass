@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --include=dev",
+  "buildCommand": "npm run build:frontend",
+  "outputDirectory": "dist/frontend",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://thirdpass-production.up.railway.app/api/:path*" },
+    { "source": "/portal-app", "destination": "/index.html" }
+  ],
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      {
+        "key": "Content-Security-Policy",
+        "value": "default-src 'self'; connect-src 'self' wss://thirdpass-production.up.railway.app; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+      }
+    ]
+  }]
+}

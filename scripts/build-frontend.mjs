@@ -1,10 +1,15 @@
 import { build } from 'esbuild';
-import { cp, copyFile, mkdir } from 'node:fs/promises';
+import { cp, copyFile, mkdir, readFile } from 'node:fs/promises';
 import { buildDemo } from '../src/demo.mjs';
 
-const origin = process.env.THIRDPASS_API_ORIGIN;
-if (!origin || !/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(origin)) {
-  throw new Error('Set THIRDPASS_API_ORIGIN to the HTTPS Railway origin with no trailing slash.');
+// Use the same public host for live updates and the API proxy.
+const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+const proxy = config.rewrites.find(rule => rule.source === '/api/:path*');
+const origin = new URL(proxy.destination).origin;
+const policy = config.headers.flatMap(rule => rule.headers).find(h => h.key === 'Content-Security-Policy');
+if (!/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(origin) ||
+    !policy?.value?.split(/[ ;]+/).includes(origin.replace('https:', 'wss:'))) {
+  throw new Error('Check the Railway API rewrite and WebSocket policy in vercel.json.');
 }
 const out = 'dist/frontend';
 await mkdir(out,{recursive:true});

@@ -2,21 +2,20 @@ import { test, expect } from '@playwright/test';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { build } from 'esbuild';
 import express from 'express';
 
 test('hosted frontend loads sample data offline and sends API calls to its own domain',async ({page})=>{
-  const api = 'https://thirdpass-test.up.railway.app';
+  const config = JSON.parse(readFileSync('vercel.json','utf8'));
+  const api = new URL(config.rewrites.find(rule => rule.source === '/api/:path*').destination).origin;
+  expect(config.headers[0].headers.find(h=>h.key==='Content-Security-Policy').value)
+    .toContain("connect-src 'self' "+api.replace('https:', 'wss:')+';');
   const out = 'dist/frontend';
   execFileSync(process.execPath,['scripts/build-frontend.mjs'],{
-    env:{...process.env,THIRDPASS_API_ORIGIN:api,DATABASE_URL:'postgres://private.test/do-not-ship'}
+    env:{...process.env,DATABASE_URL:'postgres://private.test/do-not-ship'}
   });
   const bundle = readFileSync(out+'/assets/main.js','utf8');
   expect(bundle).toContain(api);
   expect(bundle).not.toContain('do-not-ship');
-  const compiled = await build({entryPoints:['vercel.ts'],bundle:true,format:'esm',
-    define:{'process.env.THIRDPASS_API_ORIGIN':JSON.stringify(api)},write:false});
-  const {config} = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
   expect(config.outputDirectory).toBe(out);
   expect(config.rewrites).toContainEqual({source:'/api/:path*',destination:api+'/api/:path*'});
   const requests = [];
