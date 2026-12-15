@@ -4,9 +4,27 @@ function port(value, fallback) {
   return Number(value);
 }
 
+function httpsOrigin(value, name) {
+  if (!value) throw new Error('Missing '+name);
+  const url = new URL(value);
+  if (url.protocol!=='https:' || url.href!==url.origin+'/' || url.username || url.password) {
+    throw new Error(name+' must be an HTTPS origin without credentials or a path.');
+  }
+  return url.origin;
+}
+
 export function serverConfig(env) {
   const organizerPort = port(env.PORT,4317);
   const host = env.PORTAL_HOST;
+  // Vercel proxies /api to Render. Browsers connect directly for WebSockets.
+  // NODE_ENV alone must never expose a developer's local event database.
+  if (env.FRONTEND_ORIGIN || env.RENDER_EXTERNAL_URL || env.RENDER === 'true') {
+    if (host || env.PORTAL_PORT || env.PORTAL_ORIGIN) throw new Error('Use one listener for the hosted app.');
+    if (!env.DATABASE_URL) throw new Error('Hosted mode requires DATABASE_URL.');
+    const publicOrigin = httpsOrigin(env.FRONTEND_ORIGIN,'FRONTEND_ORIGIN');
+    const apiOrigin = httpsOrigin(env.RENDER_EXTERNAL_URL,'RENDER_EXTERNAL_URL');
+    return {organizerPort,publicOrigin,apiOrigin,listenHost:env.RENDER==='true' ? '0.0.0.0' : '127.0.0.1'};
+  }
   if (!host) {
     if (env.PORTAL_ORIGIN || env.PORTAL_PORT) throw new Error('Set PORTAL_HOST to enable a separate portal.');
     return {organizerPort};
@@ -24,4 +42,15 @@ export function serverConfig(env) {
     throw new Error('Set PORTAL_ORIGIN for a network portal.');
   }
   return {organizerPort, portal:{host,port:portalPort,origin}};
+}
+
+export function allowedRequest(req, {publicOrigin,apiOrigin}) {
+  const host = req.get('host');
+  const origin = req.get('origin');
+  if (publicOrigin) {
+    if (!req.secure || 'https://'+host!==apiOrigin) return false;
+    if (req.method!=='GET' && req.method!=='HEAD' && !origin) return false;
+  } else if (!['localhost','127.0.0.1','[::1]'].includes(req.hostname)) return false;
+  return (!origin || origin===(publicOrigin || req.protocol+'://'+host)) &&
+    req.get('sec-fetch-site')!=='cross-site';
 }

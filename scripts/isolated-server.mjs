@@ -2,11 +2,13 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 
 // Keep rehearsals off the organizer's ports, even with a network portal in .env.
-export async function startTestServer(databaseUrl, root = process.cwd()) {
+export async function startTestServer(databaseUrl, root = process.cwd(), hosted = false) {
   const server = fork('server.mjs',[],{
     cwd:root, execArgv:[], silent:true, windowsHide:true,
     env:{...process.env,NODE_ENV:'production',DATABASE_URL:databaseUrl,
-      PORT:'0',PORTAL_HOST:'127.0.0.1',PORTAL_PORT:'0',PORTAL_ORIGIN:''}
+      FRONTEND_ORIGIN:hosted?'https://expo.example.test':'',
+      RENDER_EXTERNAL_URL:hosted?'https://api.example.test':'',RENDER:'',
+      PORT:'0',PORTAL_HOST:hosted?'':'127.0.0.1',PORTAL_PORT:hosted?'':'0',PORTAL_ORIGIN:''}
   });
   server.stdout.resume();
   server.stderr.pipe(process.stderr,{end:false});

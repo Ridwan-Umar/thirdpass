@@ -5,7 +5,7 @@ import { eventRoutes } from './src/events-api.mjs';
 import { attachLive, notifyEvent } from './src/live.mjs';
 import { fileURLToPath } from 'node:url';
 import { rehearse } from './src/rehearsal.mjs';
-import { serverConfig } from './src/config.mjs';
+import { serverConfig, allowedRequest } from './src/config.mjs';
 import { buildDemo } from './src/demo.mjs';
 
 const event = JSON.parse(readFileSync(new URL('./examples/final-round.json', import.meta.url), 'utf8'));
@@ -14,17 +14,23 @@ app.disable('x-powered-by');
 const envFile = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 const config = serverConfig(process.env);
-let portalOrigin = null;
-const events = eventRoutes(process.env.DATABASE_URL, notifyEvent, () => portalOrigin);
-// The organizer listener is local and requires sessions. The phone listener
-// serves only token-scoped portal routes.
+let portalOrigin = config.publicOrigin || null;
+if (config.publicOrigin) {
+  app.set('trust proxy',1);
+  app.use((_req,res,next)=>{
+    res.set({
+      'Strict-Transport-Security':'max-age=31536000',
+      'X-Content-Type-Options':'nosniff',
+      'Referrer-Policy':'no-referrer',
+      'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"
+    });
+    next();
+  });
+}
+const events = eventRoutes(process.env.DATABASE_URL, notifyEvent, () => portalOrigin, Boolean(config.apiOrigin));
+// Hosted portals use the frontend origin with an individual invitation token.
 app.use('/api/events', (req, res, next) => {
-  const host = req.get('host');
-  const origin = req.get('origin');
-  if (!['localhost','127.0.0.1','[::1]'].includes(req.hostname) ||
-      (origin && origin !== req.protocol + '://' + host) || req.get('sec-fetch-site') === 'cross-site') {
-    return res.sendStatus(403);
-  }
+  if (!allowedRequest(req,config)) return res.sendStatus(403);
   next();
 }, events.organizer);
 
@@ -53,10 +59,14 @@ function serveScreens(application) {
   application.disable('x-powered-by');
   application.get('/healthz', (_req,res) => res.json({status:'ok'}));
   application.get('/readyz', async (_req,res) => {
-    const ready = await events.check() &&
-      ['./web/index.html','./dist/main.js','./dist/main.css'].every(file => existsSync(new URL(file, import.meta.url)));
+    const ready = await events.check() && (config.apiOrigin ||
+      ['./web/index.html','./dist/main.js','./dist/main.css'].every(file => existsSync(new URL(file, import.meta.url))));
     res.set('Cache-Control','no-store').status(ready ? 200 : 503).json({status:ready ? 'ready' : 'unavailable'});
   });
+  if (config.apiOrigin) {
+    application.get('/',(_req,res)=>res.redirect(config.publicOrigin));
+    return;
+  }
   application.use(express.static(fileURLToPath(new URL('./web/public/', import.meta.url)),{index:false}));
   application.use('/assets', express.static(fileURLToPath(new URL('./dist/', import.meta.url))));
   application.get(['/', '/portal-app'], (_req, res) => {
@@ -70,7 +80,7 @@ async function listen(application,port,host) {
   serveScreens(application);
   const server = application.listen(port,host);
   await once(server,'listening');
-  listeners.push({server,stopLive:attachLive(server)});
+  listeners.push({server,stopLive:attachLive(server,config)});
   return server.address().port;
 }
 
@@ -100,9 +110,9 @@ try {
     const bound = await listen(phones,config.portal.port,config.portal.host);
     portalOrigin = config.portal.origin || 'http://127.0.0.1:' + bound;
   }
-  const bound = await listen(app,config.organizerPort,'127.0.0.1');
+  const bound = await listen(app,config.organizerPort,config.listenHost || '127.0.0.1');
   const organizer = 'http://127.0.0.1:' + bound;
-  console.log('ThirdPass is running at ' + organizer);
+  console.log('ThirdPass is running at ' + (config.apiOrigin || organizer));
   if (portalOrigin) console.log('Portal listener: ' + portalOrigin);
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);

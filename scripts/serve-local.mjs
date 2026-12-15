@@ -13,6 +13,7 @@ if (existsSync(env)) process.loadEnvFile(env);
 if (!process.env.DATABASE_URL) throw new Error('Configure DATABASE_URL before starting the private release.');
 // Always keep the private release on this device, including after a LAN rehearsal.
 Object.assign(process.env,{
+  FRONTEND_ORIGIN:'', RENDER_EXTERNAL_URL:'', RENDER:'',
   NODE_ENV:'production', PORT:'4317', PORTAL_HOST:'127.0.0.1', PORTAL_PORT:'4318', PORTAL_ORIGIN:''
 });
 console.log('Starting private release',selected);

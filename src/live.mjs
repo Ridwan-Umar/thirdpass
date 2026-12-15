@@ -13,8 +13,11 @@ export function notifyEvent(eventId) {
     if (socket.readyState === WebSocket.OPEN) socket.send('refresh');
   }
 }
-export function attachLive(server) {
-  const sockets = new WebSocketServer({server, path:'/live', maxPayload:256});
+export function attachLive(server, {publicOrigin,apiOrigin} = {}) {
+  const sockets = new WebSocketServer({server, path:'/live', maxPayload:256,
+    verifyClient:({origin,req})=>!publicOrigin ||
+      (origin===publicOrigin && 'https://'+req.headers.host===apiOrigin)
+  });
   sockets.on('connection', socket => {
     const timeout = setTimeout(() => socket.close(1008), 10000);
     let topic;

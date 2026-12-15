@@ -43,9 +43,10 @@ async function readSchedule(db, event) {
   return { generatedAt: header.rows[0].generated_at, requested: counts.size * event.reviews, visits, shortfalls, unavailable, version };
 }
 
-export function eventRoutes(connectionString, notify = () => {}, portalOrigin = () => null) {
+export function eventRoutes(connectionString, notify = () => {}, portalOrigin = () => null, hosted = false) {
   const router = express.Router();
-  const pool = connectionString ? new pg.Pool({ connectionString, connectionTimeoutMillis: 3000 }) : null;
+  // A suspended database can take several seconds to accept its first connection.
+  const pool = connectionString ? new pg.Pool({ connectionString, connectionTimeoutMillis: 12000 }) : null;
   pool?.on('error', () => console.error('An idle PostgreSQL connection closed unexpectedly.'));
   let schemaReady;
   async function ready() {
@@ -88,6 +89,17 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
     if (!owned.rowCount) return res.status(404).json({error:'Event not found.'});
     next();
   });
+  if (hosted) {
+    // Each optimizer uses a worker and a separate solver heap. Bound parallel
+    // jobs on a free instance without blocking portal reads and visit updates.
+    let active = 0;
+    router.post(['/:id/recovery','/:id/simulations'],(_req,res,next)=>{
+      if (active>=2) return res.status(429).json({error:'Two optimizations are running. Try again shortly.'});
+      active++;
+      res.once('close',()=>{ active--; });
+      next();
+    });
+  }
   registerRecovery(router, pool, loadEvent, readSchedule, notify);
   registerSimulation(router, pool, loadEvent, readSchedule);
   router.get('/:id', async (req, res) => {
@@ -140,6 +152,13 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
     let event;
     try { event = validateEvent(req.body); }
     catch (error) { return res.status(400).json({ error: error.message }); }
+    if (hosted) {
+      const judges = event.roster.filter(row=>row.type==='judge').length;
+      const teams = event.roster.length-judges;
+      if (teams>500 || judges>64 || event.reviews>10) {
+        return res.status(400).json({error:'Hosted events support up to 500 teams, 64 judges and 10 reviews per team.'});
+      }
+    }
     const hash = createHash('sha256').update(JSON.stringify(event)).digest('hex');
     const client = await pool.connect();
     try {
