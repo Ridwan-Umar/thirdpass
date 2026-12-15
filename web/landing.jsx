@@ -82,9 +82,8 @@ export function Landing({route}) {
     <main>
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow"><Icon name="spark" size={16}/>For hackathons &amp; project expos</div>
           <h1>Every team judged.<br/><em>Right on time.</em></h1>
-          <p>Build a judging schedule, share live itineraries and<br className="wide-break"/> reassign visits when a judge leaves early.</p>
+          <p>Schedule judging for your hackathon or project expo.<br className="wide-break"/> Reassign visits and share updates when a judge leaves.</p>
           <div className="hero-links"><a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
             <a className="outline" href="#demo"><Icon name="play" size={20}/>Try live demo</a></div>
         </div>

@@ -6,7 +6,7 @@
 .home main { width:100%; }
 .topline,.home footer { width:min(1240px,90%); margin:auto; }
 .feature-section,.roles,#faq { width:min(1100px,89%); margin:auto; }
-.topline,.home-actions,.home nav,.home footer,.hero-links,.outline,.full-link,.eyebrow,.stepper,.stepper>div,.preview-grid h3,.role-controls,.example-actions {
+.topline,.home-actions,.home nav,.home footer,.hero-links,.outline,.full-link,.stepper,.stepper>div,.preview-grid h3,.role-controls,.example-actions {
   display:flex; align-items:center; gap:12px;
 }
 .topline { min-height:82px; justify-content:space-between; }
@@ -27,8 +27,7 @@
 .hero { text-align:center; isolation:isolate; position:relative; }
 .hero-copy { padding:clamp(38px,6vh,88px) 16px 0; position:relative; z-index:1; }
 .hero-copy>* { animation:intro .72s cubic-bezier(.2,.8,.2,1) backwards; }
-.eyebrow { margin:auto; gap:8px; background:color-mix(in srgb,var(--wash) 42%,transparent); color:var(--accent); border:1px solid var(--tint-line); border-radius:30px; padding:6px 14px; width:fit-content; font-size:.82rem; font-weight:570; }
-.hero h1 { margin:22px 0 20px; font-size:clamp(57px,min(6.4vw,10.1vh),98px); font-weight:675; line-height:1.03; letter-spacing:-.055em; animation-delay:.07s; }
+.hero h1 { margin:22px 0 20px; font-size:clamp(57px,min(6.4vw,10.1vh),98px); font-weight:675; line-height:1.03; letter-spacing:-.055em; }
 .hero em { font-style:normal; color:transparent; background:linear-gradient(105deg,#833bea 5%,#504dee 50%,#008a8d); background-clip:text; padding:0 .08em .08em; }
 [data-theme=dark] .hero em { background-image:linear-gradient(105deg,#cc92ff 5%,#9994ff 39%,#7cbfff 68%,#60f3d4 98%); }
 .hero p { font-size:clamp(17px,1.4vw,21px); line-height:1.5; letter-spacing:-.016em; animation-delay:.14s; }
@@ -176,8 +175,7 @@
 }
 @media(max-width:760px) {
   .hero h1 { font-size:clamp(30px,9.9vw,61px); margin:19px 0; }
-  .eyebrow { font-size:.75rem; }
-  .hero p { font-size:1rem; max-width:440px; margin:auto; }
+  .hero p { font-size:1rem; max-width:440px; margin:auto; text-wrap:balance; }
   .wide-break { display:none; }
   .hero-links { gap:9px; margin-top:22px; }
   .hero-links a { padding:11px 15px; min-height:47px; font-size:clamp(.79rem,3.6vw,.94rem); gap:7px; }
