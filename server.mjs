@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { eventRoutes } from './src/events-api.mjs';
 import { attachLive, notifyEvent } from './src/live.mjs';
 import { fileURLToPath } from 'node:url';
-import { scheduleFinalRound } from './src/schedule.mjs';
+import { rehearse } from './src/rehearsal.mjs';
 import { serverConfig } from './src/config.mjs';
 import { buildDemo } from './src/demo.mjs';
 
@@ -46,26 +46,7 @@ app.get('/api/rehearsal', (req, res) => {
     return res.status(400).json({ error: 'Choose a listed judge and rehearsal plan.' });
   }
 
-  const teams = structuredClone(event.teams);
-  if (plan === 'swap') {
-    const fourth = teams.find(team => team.id === '04');
-    const eighth = teams.find(team => team.id === '08');
-    [fourth.previousJudges[1], eighth.previousJudges[1]] =
-      [eighth.previousJudges[1], fourth.previousJudges[1]];
-  }
-  const startTimes = [...event.startTimes];
-  if (plan === 'extend') {
-    const [hours, minutes] = startTimes.at(-1).split(':').map(Number);
-    const next = hours * 60 + minutes + 5;
-    startTimes.push([Math.floor(next / 60), next % 60].map(n => String(n).padStart(2, '0')).join(':'));
-  }
-  function run(missingJudge) {
-    const judges = event.judges.filter(judge => judge !== missingJudge);
-    return scheduleFinalRound({ judges, teams, startTimes });
-  }
-  const { slots, waiting } = run(absent);
-  const absencesCovered = event.judges.filter(judge => run(judge).waiting.length === 0).length;
-  res.json({ teams, judges: event.judges, slots, waiting, absencesCovered });
+  res.json(rehearse(event, absent, plan));
 });
 
 function serveScreens(application) {
@@ -101,7 +82,11 @@ async function stop() {
   deadline.unref();
   await Promise.all(listeners.map(({server,stopLive}) => {
     stopLive();
-    return new Promise(resolve => server.close(resolve));
+    return new Promise(resolve => {
+      // Browsers can hold a speculative TCP connection open without sending a request.
+      const drain = setTimeout(()=>server.closeAllConnections(),5000);
+      server.close(()=>{ clearTimeout(drain); resolve(); });
+    });
   }));
   await events.close();
   if (process.connected) process.disconnect();

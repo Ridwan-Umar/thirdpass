@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { clock, minutes } from '../src/event-schedule.mjs';
 import { Badge, Icon, Progress, stateOf, dateLabel } from './ui.jsx';
 
-export function Heading({event,children}) {
+export function Heading({event,children,demo}) {
   return <div className="intro">
-    <a href="#events"><Icon name="back" size={15}/>All events</a>
+    {demo ? <div className="kicker">Sample event</div> : <a href="#events">All events</a>}
     <div className="split"><h1>{event.name}</h1>{children}</div>
     <p className="metadata"><span><Icon name="calendar"/>{dateLabel(event.date)}</span>
       <span><Icon name="clock"/>{event.start} – {event.end}</span>

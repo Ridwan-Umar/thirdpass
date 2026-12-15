@@ -108,6 +108,16 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     url.searchParams.set('options','-c search_path='+schema);
     server = await startTestServer(url.href);
     await page.goto(server.organizer+'/#events');
+    const password = randomUUID();
+    const email = 'organizer@example.test';
+    const button = name=>page.getByRole('button',{name,exact:true});
+    await expect(button('Sign in')).toBeVisible();
+    await frame(page,'sign-in');
+    await button('Create account').click();
+    await page.getByLabel('Full name').fill('Aarav Sen');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await button('Create account').click();
     await page.getByRole('link',{name:'Try the 8-team benchmark'}).click();
     await page.getByLabel('Event name').fill('Campus Innovation Expo');
     await page.getByLabel('Date',{exact:true}).fill('2027-01-17');
@@ -149,6 +159,18 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     await page.getByRole('link',{name:'All events'}).click();
     await expect(page.locator('.event-card')).toContainText('1 of 24 reviews');
     await frame(page,'events');
+    await button('Sign out').click();
+    await expect(button('Sign in')).toBeVisible();
+    await expect(page.locator('.event-card')).toHaveCount(0);
+    await page.setViewportSize({width:360,height:760});
+    await fits(page);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password',{exact:true}).fill(randomUUID());
+    await button('Sign in').click();
+    await expect(page.getByRole('alert')).toContainText('incorrect');
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await button('Sign in').click();
+    await expect(page.locator('.event-card')).toContainText('Campus Innovation Expo');
     await page.getByLabel('Search events').fill('unmatched');
     await expect(page.locator('.event-card')).toHaveCount(0);
     await page.getByText('Clear filters').click();
@@ -159,6 +181,8 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     await expect(page.locator('.visit-list')).toBeVisible();
     await fits(page);
   } finally {
+    // Close all three browser clients before tearing down their WebSocket listeners.
+    await Promise.all(context.pages().map(tab=>tab.close()));
     try { await server?.stop(); }
     finally {
       try { await db.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE'); }
