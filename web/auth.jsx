@@ -67,7 +67,7 @@ export function SignIn({account,register}) {
   }
   return <main className="welcome">
     <section className="pitch">
-      <img src="/expo.webp" width="1402" height="1122" alt=""/>
+      <img src="/stack.svg" width="400" height="360" alt=""/>
       <h2>Every team judged.<br/>Right on time.</h2>
       <a href="#demo"><Icon name="play"/>Try the interactive demo</a>
     </section>

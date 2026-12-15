@@ -9,8 +9,12 @@ button:active:not(:disabled),.primary:active { transform:translateY(1px); }
 .loading i { width:20px; height:20px; border:3px solid var(--tint-line); border-top-color:var(--accent); border-radius:50%; animation:spin .7s infinite linear; }
 .badge.covered { background:var(--mint); color:var(--green); }
 .badge.short { background:var(--peach); color:var(--orange); }
-.pitch { background:radial-gradient(ellipse at top,var(--mist),var(--soft)); text-align:center; border-right:1px solid var(--line); }
-.pitch img { display:block; width:96%; max-width:350px; height:auto; margin:auto; }
+.pitch {
+  background:radial-gradient(ellipse at 20% 40%,#8741f637,transparent 58%),
+    radial-gradient(ellipse at 80% 45%,#00e9ef22,transparent 52%),var(--base);
+  text-align:center; border-right:1px solid var(--line);
+}
+.pitch img { display:block; width:92%; max-width:312px; height:auto; margin:auto; filter:drop-shadow(0 14px 20px #5125fe40); }
 .pitch h2 { margin:26px auto 16px; font-size:clamp(26px,2.8vw,38px); letter-spacing:-.05em; line-height:1.1; }
 .pitch a,.portal-date,.event-fields h2,.empty button { display:inline-flex; align-items:center; gap:8px; }
 .pitch a { font-weight:650; font-size:.93rem; }
@@ -27,7 +31,12 @@ button:active:not(:disabled),.primary:active { transform:translateY(1px); }
 .event-card { transition:background .18s; }
 .event-card:focus-visible { outline-offset:-4px; }
 .event-list .track i,.stat .track i { transition:width .32s ease-out; }
-.stat { box-shadow:0 3px 8px #27204b04; }
+.stat { background:linear-gradient(135deg,var(--surface) 50%,var(--soft)); box-shadow:0 3px 8px #27204b04; }
+.bar-end .primary,.credentials .primary { background:linear-gradient(110deg,#7542e9,#5f37d6); border-color:#8462f2; }
+.bar-end .primary:hover,.credentials .primary:hover { filter:brightness(1.1); }
+.next-card { background:radial-gradient(ellipse at 100% 0,#3b98ae8c,transparent 57%),linear-gradient(115deg,#342473,#4934ae); }
+.calendar .slot.moved { animation:confirm-move .55s ease-out; }
+@keyframes confirm-move { from { transform:translateY(-6px); opacity:.52; } }
 .stat strong { font-size:1.94rem; font-weight:730; }
 .stat-head { color:var(--ink); font-weight:600; }
 .stat:nth-child(4) svg { color:var(--orange); background:var(--peach); }
