@@ -33,6 +33,7 @@ test('hosted frontend loads sample data offline and sends API calls to its own d
     const base = 'http://127.0.0.1:'+server.address().port;
     page.on('request',req=>{ if (req.url().includes('/api/')) requests.push(req.url()); });
     await page.goto(base+'/#demo');
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     await page.getByRole('button',{name:'Preview repair'}).click();
     await page.getByRole('button',{name:'Apply demo repair'}).click();
     await expect(page.locator('.moved')).toHaveCount(4);
@@ -40,7 +41,11 @@ test('hosted frontend loads sample data offline and sends API calls to its own d
     await page.getByRole('link',{name:'Events',exact:true}).click();
     await expect(page.getByRole('button',{name:'Sign in'})).toBeVisible();
     expect(requests[0]).toBe(base+'/api/events/auth/session');
+    await page.getByRole('button',{name:'Switch to light mode'}).click();
     await page.goto(base+'/portal-app');
+    await expect(page.locator('html')).toHaveCSS('color-scheme','light');
+    await page.getByRole('button',{name:'Switch to dark mode'}).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     await expect(page.getByText('Open your event link')).toBeVisible();
   } finally { server.close(); }
 });

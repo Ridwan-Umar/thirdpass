@@ -15,12 +15,16 @@ test('landing page runs locally, carries counts into the builder and remembers t
     await page.goto(server.organizer);
     await expect(page.getByRole('heading',{level:1})).toContainText('Every team judged.');
     await page.setViewportSize({width:1440,height:960});
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
+    await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();
     await screen(page,'home');
+    await page.getByRole('button',{name:'Switch to light mode'}).click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveCSS('color-scheme','light');
+    await screen(page,'home-light');
     await page.getByRole('button',{name:'Switch to dark mode'}).click();
     await page.reload();
-    await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();
-    await screen(page,'night');
-    await page.getByRole('button',{name:'Switch to light mode'}).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     for (const width of [320,390,768,1024]) {
       await page.setViewportSize({width,height:844});
       await screen(page,'home-'+width);
@@ -48,12 +52,27 @@ test('landing page runs locally, carries counts into the builder and remembers t
   } finally {await server.stop();}
 });
 
+test('blocked storage keeps the dark default and allows temporary theme changes',async ({page})=>{
+  const server=await startTestServer('');
+  try {
+    await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{
+      get(){throw new DOMException('Storage disabled','SecurityError');}
+    }));
+    await page.goto(server.organizer+'/portal-app');
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
+    await page.getByRole('button',{name:'Switch to light mode'}).click();
+    await expect(page.locator('html')).toHaveCSS('color-scheme','light');
+    await page.reload();
+    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
+  } finally {await server.stop();}
+});
+
 test('team itineraries open in grid and list views, and close by keyboard',async ({page})=>{
   const server=await startTestServer('');
   try {
     await page.goto(server.organizer+'/#demo');
     await expect(page.locator('.slot')).toHaveCount(24);
-    await screen(page,'week9-board');
+    await screen(page,'schedule-grid');
     await page.locator('.slot').filter({hasText:'Prism'}).first().click();
     const detail=page.getByRole('dialog',{name:'Prism'});
     await expect(detail.getByRole('listitem')).toHaveCount(3);
@@ -61,15 +80,15 @@ test('team itineraries open in grid and list views, and close by keyboard',async
     await expect(detail).toHaveCount(0);
     await page.getByRole('button',{name:'List',exact:true}).click();
     await page.setViewportSize({width:360,height:804});
-    await page.getByRole('button',{name:'Switch to dark mode'}).click();
+    await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();
     await page.getByRole('button',{name:'Prism',exact:true}).first().click();
     await expect(detail.getByRole('listitem')).toHaveCount(3);
-    await screen(page,'week9-dialog');
+    await screen(page,'team-itinerary');
     await page.getByRole('button',{name:'Close itinerary'}).click();
     await page.getByRole('button',{name:'Judge',exact:true}).click();
     await expect(page.locator('.itinerary li[aria-current="step"]')).toHaveCount(1);
-    await screen(page,'week9-judge');
+    await screen(page,'judge-preview');
     await page.getByRole('button',{name:'Participant',exact:true}).click();
-    await screen(page,'week9-team');
+    await screen(page,'participant-preview');
   } finally {await server.stop();}
 });

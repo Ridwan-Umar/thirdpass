@@ -1,6 +1,6 @@
-// Apply the saved preference before painting the first screen, including the PWA.
+// The HTML starts dark. Restore an explicit light preference before first paint.
 try {
-  if (localStorage.getItem('thirdpass-theme') === 'dark') {
-    document.documentElement.dataset.theme = 'dark';
+  if (localStorage.getItem('thirdpass-theme') === 'light') {
+    document.documentElement.dataset.theme = 'light';
   }
-} catch { /* Storage may be disabled. */ }
+} catch { /* Keep the default when storage is blocked. */ }
