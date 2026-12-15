@@ -52,6 +52,45 @@ test('landing page runs locally, carries counts into the builder and remembers t
   } finally {await server.stop();}
 });
 
+test('home illustrates the sample repair and opens the selected role',async ({page})=>{
+  const server=await startTestServer('');
+  try {
+    await page.setViewportSize({width:1280,height:720});
+    await page.goto(server.organizer);
+    await screen(page,'redesign-laptop');
+    await expect(page.locator('.core img')).toHaveJSProperty('complete',true);
+    expect(await page.locator('.core img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole('link',{name:'How it works'}).click();
+    const example=page.locator('.example');
+    await example.getByText('Asha leaves early').click();
+    await expect(example.locator('.absent')).toHaveCount(3);
+    await expect(example).toContainText('21 of 24');
+    await example.getByText('Repair schedule').click();
+    await expect(example).toContainText('24 of 24');
+    const moves=await page.locator('.move').allTextContents();
+    await page.locator('.highlights').scrollIntoViewIfNeeded();
+    await screen(page,'redesign-repair');
+    await example.getByText('Replay example').click();
+    await expect(example.locator('.move-list')).toHaveAttribute('data-phase','0');
+    await page.getByRole('link',{name:'Roles',exact:true}).click();
+    await page.getByRole('button',{name:'Next role'}).click();
+    await page.getByRole('link',{name:'View judge demo'}).click();
+    await expect(page.locator('.role-picker select')).toHaveValue('Noor');
+    await page.goBack();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator('.core img')).toHaveCSS('animation-name','none');
+    await page.getByRole('button',{name:'Previous role'}).click();
+    await screen(page,'redesign-roles');
+    await page.getByRole('link',{name:'View participant demo'}).click();
+    await expect(page.locator('.role-picker select')).toHaveValue('Prism');
+    await page.getByRole('button',{name:'Organizer',exact:true}).click();
+    await page.getByRole('button',{name:'Preview repair'}).click();
+    const changes=await page.locator('.repair li').allTextContents();
+    expect(moves.sort()).toEqual(changes.map(text=>text.replace(/(Noor|Asha) .* → /,'')).sort());
+  } finally {await server.stop();}
+});
+
 test('blocked storage keeps the dark default and allows temporary theme changes',async ({page})=>{
   const server=await startTestServer('');
   try {

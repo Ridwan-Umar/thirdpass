@@ -10,18 +10,20 @@ import { DemoSection } from './scenarios.jsx';
 
 import { SignIn, useAccount } from './auth.jsx';
 
+const anchors = ['how','builder','roles','faq'];
 function App() {
   const [route, setRoute] = useState(() => location.hash.slice(1));
   useEffect(() => {
-    const change = () => {setRoute(location.hash.slice(1)); if (!['#how','#builder','#faq'].includes(location.hash)) window.scrollTo(0,0);};
+    const change = () => {setRoute(location.hash.slice(1)); if (!anchors.includes(location.hash.slice(1))) window.scrollTo(0,0);};
     window.addEventListener('hashchange',change);
     return () => window.removeEventListener('hashchange',change);
   }, []);
   const portal = location.pathname === '/portal-app' || route.startsWith('access/');
   const finalRound = route==='demo/final-round' || route==='rehearsal';
   const custom = route.split('?')[0]==='demo/custom';
-  const demo = route==='demo' || custom || finalRound;
-  const home = ['', 'home', 'how', 'builder', 'faq'].includes(route);
+  const previewRole = route==='demo/judge'?'Judge':route==='demo/participant'?'Participant':undefined;
+  const demo = route==='demo' || !!previewRole || custom || finalRound;
+  const home = ['', 'home', ...anchors].includes(route);
   const account = useAccount(!portal && !demo && !home);
   useEffect(()=>{
     if (portal) return;
@@ -41,7 +43,7 @@ function App() {
     </div>}{demo && <a className="primary demo-cta" href="#events">Open workspace<Icon name="arrow" size={16}/></a>}</div>
   </div></header>
   {!demo && user && account.error && <div className="auth-error" role="alert">{account.error}</div>}
-  {demo ? <DemoSection custom={custom} query={route.split('?')[1]} finalRound={finalRound}
+  {demo ? <DemoSection key={previewRole} initialView={previewRole} custom={custom} query={route.split('?')[1]} finalRound={finalRound}
     example={typeof SAMPLE_EXPO==='undefined' ? undefined : SAMPLE_EXPO}/> :
     user===undefined ? <main><Loading>Opening workspace…</Loading></main> :
     !user ? <SignIn key={route} account={account} register={route==="signup"}/> :

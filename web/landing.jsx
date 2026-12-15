@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Brand, Icon, ThemeSwitch } from './ui.jsx';
 import { fixture } from '../examples/benchmark.mjs';
+import { Scene } from './scene.jsx';
+import { Highlights, Roles } from './highlights.jsx';
 import './landing.css';
 
 function Count({label,max,value,onChange}) {
@@ -53,11 +55,6 @@ function Planner() {
   </section>;
 }
 
-const steps=[
-  ['calendar','Set up the event','Enter the judging window and review count, then add names or import a CSV.'],
-  ['users','Share personal schedules','Send each judge and team a private link. They can see their next visit on a phone.'],
-  ['swap','Adjust on the day','If a judge leaves, preview new assignments before publishing them. Completed visits stay in place.']
-];
 const questions=[
   ['Can I try ThirdPass without an account?',<>Yes. Use the <a href="#builder">schedule builder</a> or <a href="#demo">interactive demo</a>. Sign in to save events and share private links.</>],
   ['Do judges and teams need to sign up?', 'Only the organizer needs an account. Judges and teams open their individual links to see their visits. Anyone with a judge link can update that judge’s visits, so share it privately.'],
@@ -75,7 +72,7 @@ export function Landing({route}) {
     <header><div className="topline">
       <a href="#home"><Brand/></a>
       <nav id="home-nav" aria-label="Site" className={open?'expanded':''} onClick={()=>setOpen(false)}>
-        <a href="#how">How it works</a><a href="#builder">Schedule builder</a><a href="#faq">FAQ</a>
+        <a href="#how">How it works</a><a href="#builder">Schedule builder</a><a href="#roles">Roles</a><a href="#faq">FAQ</a>
       </nav>
       <div className="home-actions"><ThemeSwitch/><a href="#events">Sign in</a>
         <a className="primary" href="#signup">Get started <Icon name="arrow" size={17}/></a>
@@ -86,21 +83,26 @@ export function Landing({route}) {
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><Icon name="spark" size={16}/>For hackathons &amp; project expos</div>
-          <h1>Every team judged.<br/><em>Right on time.<svg aria-hidden="true" viewBox="0 0 380 20" preserveAspectRatio="none">
-            <path d="M3 16Q130 -5 375 9Q219 5 10 20Z" fill="currentColor"/></svg></em></h1>
-          <p>Build a judging schedule, share live itineraries and reassign visits when a judge leaves early.</p>
+          <h1>Every team judged.<br/><em>Right on time.</em></h1>
+          <p>Build a judging schedule, share live itineraries and<br className="wide-break"/> reassign visits when a judge leaves early.</p>
           <div className="hero-links"><a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
             <a className="outline" href="#demo"><Icon name="play" size={20}/>Try live demo</a></div>
         </div>
-        <img src="/expo.webp" width="1402" height="1122" fetchPriority="high" alt="A judge visits a team presenting a robot at a three-booth project expo."/>
+        <Scene/>
       </section>
-      <Planner/>
-      <section id="how" className="walkthrough"><h2>How it works</h2>
-        <div>{steps.map(([icon,title,copy])=><article key={icon}><Icon name={icon} size={26}/><h3>{title}</h3><p>{copy}</p></article>)}</div>
-        <a className="full-link" href="#demo">Try a schedule repair <Icon name="arrow"/></a>
+      <section id="how" className="feature-section">
+        <div className="section-title"><span className="kicker">How it works</span><h2>From roster to final review</h2></div>
+        <Planner/>
+        <Highlights/>
       </section>
+      <Roles/>
       <section id="faq"><h2>Frequently asked questions</h2>
         <div>{questions.map(([q,a])=><details key={q}><summary>{q}<Icon name="plus"/></summary><p>{a}</p></details>)}</div>
+      </section>
+      <section className="closing">
+        <img src="/stack.svg" alt="" width="96" height="86"/>
+        <h2>Ready for judging day?</h2>
+        <a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
       </section>
     </main>
     <footer><a href="#home"><Brand/></a><a href="#demo">Interactive demo</a><a href="#events">Organizer sign-in</a></footer>

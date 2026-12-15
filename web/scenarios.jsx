@@ -114,8 +114,8 @@ function Rehearsal() {
     </main>;
 }
 
-export function DemoSection({finalRound,custom,example,query}) {
-  const [view,setView] = useState('Organizer');
+export function DemoSection({finalRound,custom,example,query,initialView='Organizer'}) {
+  const [view,setView] = useState(initialView);
   return <div className="events demo">
     <div className="demo-bar"><div className="split">
       <nav aria-label="Demo scenarios">
