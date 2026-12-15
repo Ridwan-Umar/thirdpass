@@ -8,6 +8,7 @@ import { portalRoutes } from './portals.mjs';
 import { liveTopic } from './live.mjs';
 import { registerRecovery } from './recovery-api.mjs';
 import { registerSimulation } from './simulation-api.mjs';
+import { organizerAuth } from './auth.mjs';
 
 const schema = readFileSync(new URL('../db/events.sql', import.meta.url), 'utf8');
 const fields = `id, name, to_char(event_date, 'YYYY-MM-DD') AS date,
@@ -66,7 +67,9 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
   }
   const portal = portalRoutes(pool, notify);
   router.use(requireDatabase);
-  router.get('/', async (_req, res) => {
+  router.use('/portal', portal);
+  router.use(organizerAuth(pool));
+  router.get('/', async (req, res) => {
     const { rows } = await pool.query(`SELECT ${fields},
       (SELECT count(*)::int FROM teams WHERE event_id=e.id) AS teams,
       (SELECT count(*)::int FROM judges WHERE event_id=e.id) AS judges,
@@ -75,12 +78,14 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
       FROM events e CROSS JOIN LATERAL (
         SELECT count(*)::int AS visits, count(completed_at)::int AS completed
         FROM judging_visits WHERE event_id=e.id
-      ) progress ORDER BY created_at DESC, id`);
+      ) progress WHERE e.organizer_id=$1 ORDER BY created_at DESC, id`,[req.organizer.id]);
     res.json(rows);
   });
-  router.use('/portal', portal);
-  router.param('id', (_req, res, next, id) => {
+  // This guard runs for every event route, including links, repairs and simulations.
+  router.param('id', async (req, res, next, id) => {
     if (!uuid.test(id)) return res.status(400).json({ error: 'Invalid event ID.' });
+    const owned = await pool.query('SELECT 1 FROM events WHERE id=$1 AND organizer_id=$2',[id,req.organizer.id]);
+    if (!owned.rowCount) return res.status(404).json({error:'Event not found.'});
     next();
   });
   registerRecovery(router, pool, loadEvent, readSchedule, notify);
@@ -139,13 +144,13 @@ export function eventRoutes(connectionString, notify = () => {}, portalOrigin = 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const inserted = await client.query(`INSERT INTO events (id,name,event_date,starts_at,ends_at,reviews,minutes,request_hash)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (id) DO NOTHING`,
-        [event.id,event.name,event.date,event.start,event.end,event.reviews,event.minutes,hash]);
+      const inserted = await client.query(`INSERT INTO events (id,name,event_date,starts_at,ends_at,reviews,minutes,request_hash,organizer_id)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (id) DO NOTHING`,
+        [event.id,event.name,event.date,event.start,event.end,event.reviews,event.minutes,hash,req.organizer.id]);
       if (!inserted.rowCount) {
-        const existing = await client.query('SELECT request_hash FROM events WHERE id=$1', [event.id]);
+        const existing = await client.query('SELECT request_hash FROM events WHERE id=$1 AND organizer_id=$2', [event.id,req.organizer.id]);
         await client.query('ROLLBACK');
-        return existing.rows[0].request_hash === hash ? res.json({ id: event.id }) :
+        return existing.rows[0]?.request_hash === hash ? res.json({ id: event.id }) :
           res.status(409).json({ error: 'This event ID was already saved with different details.' });
       }
       const roster = JSON.stringify(event.roster);

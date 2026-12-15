@@ -1,3 +1,16 @@
+CREATE TABLE IF NOT EXISTS organizers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS organizer_sessions (
+  token_hash text PRIMARY KEY,
+  organizer_id uuid NOT NULL REFERENCES organizers ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS session_expiry ON organizer_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS events (
   id uuid PRIMARY KEY,
   name text NOT NULL,
@@ -9,6 +22,9 @@ CREATE TABLE IF NOT EXISTS events (
   request_hash text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Events saved before accounts were introduced remain private until claimed locally.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS organizer_id uuid REFERENCES organizers(id);
+CREATE INDEX IF NOT EXISTS organizer_events ON events(organizer_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS teams (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   event_id uuid NOT NULL REFERENCES events ON DELETE CASCADE,

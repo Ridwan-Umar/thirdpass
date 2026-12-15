@@ -1,3 +1,4 @@
+import { register, asOrganizer } from '../scripts/fixture-account.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
@@ -32,12 +33,50 @@ test('events persist across restarts and concurrent retries commit one roster', 
     return server.organizer + '/api/events';
   }
   let api = await start();
+  const account = await register(server.organizer);
+  const fetch = asOrganizer(account.cookie);
+  const auth = (action,body) => globalThis.fetch(api+'/auth/'+action,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  await t.test('organizer sessions rotate, expire, and can be revoked',async ()=>{
+    assert.equal((await globalThis.fetch(api)).status,401);
+    assert.equal((await fetch(api,{headers:{Origin:'https://other.example'}})).status,403);
+    assert.equal((await auth('register',{name:'Second',email:account.email.toUpperCase(),password:account.password})).status,409);
+    assert.equal((await auth('register',{name:'Bad',email:'bad',password:'short'})).status,400);
+    assert.equal((await auth('login',{email:account.email,password:randomUUID()})).status,401);
+    const login = () => auth('login',{email:account.email.toUpperCase(),password:account.password});
+    const signedIn = await login();
+    assert.equal(signedIn.status,200);
+    const cookie = signedIn.headers.get('set-cookie');
+    assert.match(cookie,/HttpOnly/);
+    assert.match(cookie,/SameSite=Strict/);
+    const token = cookie.split(';')[0];
+    assert.notEqual(token,account.cookie);
+    const second = asOrganizer(token);
+    const {user} = await (await second(api+'/auth/session')).json();
+    assert.deepEqual(Object.keys(user).sort(),['email','id','name']);
+    assert.equal(user.email,account.email);
+    assert.equal((await second(api+'/auth/logout',{method:'POST'})).status,204);
+    assert.equal((await second(api)).status,401);
+    const expired = (await login()).headers.get('set-cookie').split(';')[0];
+    const {createHash} = await import('node:crypto');
+    await db.query('UPDATE '+schema+'.organizer_sessions SET expires_at=now() WHERE token_hash=$1',
+      [createHash('sha256').update(expired.split('=')[1]).digest('hex')]);
+    assert.equal((await asOrganizer(expired)(api)).status,401);
+  });
   const input = {id:randomUUID(),name:'Persistence check',date:'2027-01-17',start:'13:00',end:'16:00',minutes:5,reviews:3,
     roster:[{type:'team',name:'Team One'},{type:'judge',name:'Judge One',from:'14:00',until:'15:00'}]};
   const post = data => fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const attempts = await Promise.all([post(input),post(input)]);
   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
   assert.equal((await post({...input,name:'Changed'})).status,409);
+  await t.test('another organizer cannot read or change an event even knowing its UUID',async ()=>{
+    const other = asOrganizer((await register(server.organizer)).cookie);
+    assert.deepEqual(await (await other(api)).json(),[]);
+    for (const path of ['','/links','/schedule']) assert.equal((await other(api+'/'+input.id+path)).status,404);
+    assert.equal((await other(api+'/'+input.id+'/schedule',{method:'POST'})).status,404);
+    assert.equal((await other(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)})).status,409);
+  });
   const invalid = {...input,id:randomUUID(),roster:[...input.roster,{type:'judge',name:'Judge Two',until:'12:00'}]};
   assert.equal((await post(invalid)).status,400);
   const scheduleUrl = () => api + '/' + input.id + '/schedule';
@@ -58,7 +97,7 @@ test('events persist across restarts and concurrent retries commit one roster', 
   const linkList = await (await fetch(api+'/'+input.id+'/links')).json();
   const judgeKey = linkList.links.find(link=>link.role==='judge').token;
   const teamKey = linkList.links.find(link=>link.role==='team').token;
-  const portal = (token, suffix='', method='GET') => fetch(api+'/portal'+suffix, {
+  const portal = (token, suffix='', method='GET') => globalThis.fetch(api+'/portal'+suffix, {
     method, headers:{Authorization:'Bearer '+token}
   });
   const visitId = schedule.visits[0].id;

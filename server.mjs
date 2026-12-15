@@ -16,13 +16,13 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const config = serverConfig(process.env);
 let portalOrigin = null;
 const events = eventRoutes(process.env.DATABASE_URL, notifyEvent, () => portalOrigin);
-// The organizer workspace is a trusted local console. The phone listener below
-// serves only the private portal API, even when both use the same database.
+// The organizer listener is local and requires sessions. The phone listener
+// serves only token-scoped portal routes.
 app.use('/api/events', (req, res, next) => {
   const host = req.get('host');
   const origin = req.get('origin');
   if (!['localhost','127.0.0.1','[::1]'].includes(req.hostname) ||
-      (origin && origin !== 'http://' + host && origin !== 'https://' + host)) {
+      (origin && origin !== req.protocol + '://' + host) || req.get('sec-fetch-site') === 'cross-site') {
     return res.sendStatus(403);
   }
   next();

@@ -7,6 +7,7 @@ import pg from 'pg';
 import WebSocket from 'ws';
 import { benchmarkEvent } from '../examples/benchmark.mjs';
 import { startTestServer } from './isolated-server.mjs';
+import { register } from './fixture-account.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const connection = process.env.THIRDPASS_TEST_DATABASE_URL || process.env.DATABASE_URL;
@@ -19,12 +20,13 @@ const schema = 'thirdpass_pilot_' + randomUUID().replaceAll('-','');
 const db = new pg.Client({connectionString:url.href,connectionTimeoutMillis:5000});
 const root = resolve(process.argv[2] || '.');
 const sockets = new Set();
-let server;
+let server, cookie;
 const event = {...benchmarkEvent(8,4,7),id:randomUUID(),date:'2027-01-17'};
 const path = '/api/events/' + event.id;
 
 async function request(base, route, {method='GET', body, token, status=200} = {}) {
   const headers = {};
+  if (cookie && base===server.organizer) headers.cookie = cookie;
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(base + route,{
@@ -74,6 +76,7 @@ async function start() {
 
 async function rehearse() {
   await start();
+  ({cookie} = await register(server.organizer));
   const demo = await (await request(server.organizer,'/api/demo')).json();
   assert.equal(demo.repaired.visits.length,24);
   assert.equal(demo.changes.length,4);

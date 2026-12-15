@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import pg from 'pg';
 import { benchmarkEvent } from '../examples/benchmark.mjs';
 import { startTestServer } from './isolated-server.mjs';
+import { asOrganizer, register } from './fixture-account.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const connection = process.env.THIRDPASS_TEST_DATABASE_URL || process.env.DATABASE_URL;
@@ -25,11 +26,12 @@ try {
     const event = {...benchmarkEvent(180,24,24),id:randomUUID(),date:'2027-01-17'};
     const api = server.organizer+'/api/events';
     const path = api+'/'+event.id;
-    const created = await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)});
+    const organizer = asOrganizer((await register(server.organizer)).cookie);
+    const created = await organizer(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)});
     assert.equal(created.status,201);
-    const generated = await (await fetch(path+'/schedule',{method:'POST'})).json();
+    const generated = await (await organizer(path+'/schedule',{method:'POST'})).json();
     assert.equal(generated.schedule.visits.length,540);
-    const {links} = await (await fetch(path+'/links')).json();
+    const {links} = await (await organizer(path+'/links')).json();
     assert.equal(links.length,204);
     const times = [];
     async function read(link) {
