@@ -32,7 +32,8 @@ function App() {
     </div>}
   </div></header>
   {!demo && account.error && <div className="auth-error" role="alert">{account.error}</div>}
-  {demo ? <DemoSection custom={route==='demo/custom'} finalRound={finalRound}/> :
+  {demo ? <DemoSection custom={route==='demo/custom'} finalRound={finalRound}
+    example={typeof SAMPLE_EXPO==='undefined' ? undefined : SAMPLE_EXPO}/> :
     user===undefined ? <main className="intro" role="status">Opening workspace…</main> :
     !user ? <SignIn account={account}/> :
     <Events key={user.id} route={route.startsWith('events/') ? route : 'events'}/>}</>;

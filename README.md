@@ -2,13 +2,13 @@
 
 ThirdPass schedules judging visits at hackathons and project expos. When a judge leaves, the organizer can preview a repair, protect work already in progress and publish the changes to judge and team screens.
 
-**[Try the live demo](https://thirdpass-demo.wigglycloud64.chatgpt.site)** · **[Watch the short demo](docs/thirdpass-demo.webm)** · [Setup and operations](docs/operations.md) · [Architecture and benchmarks](docs/engineering.md)
+**[Watch the short demo](docs/thirdpass-demo.webm)** · [Setup and operations](docs/operations.md) · [Architecture and benchmarks](docs/engineering.md)
 
 ![A repaired schedule for eight teams. Four visits moved and the twelve completed visits stayed in place.](docs/images/repaired.png)
 
 ## Try the demo
 
-Open the [public demo](https://thirdpass-demo.wigglycloud64.chatgpt.site) without signing in. Try [Custom schedule](https://thirdpass-demo.wigglycloud64.chatgpt.site/#demo/custom) to generate a timetable from your own counts, up to 180 teams and 24 judges. The demo runs on sample data in the browser. The organizer workspace and saved events stay on the private server.
+Use **Custom schedule** in the demo to generate a timetable from your own counts, up to 180 teams and 24 judges. The examples use sample data and require no login.
 
 To run locally with Node.js 20.19+ and npm, run the following commands in the repository root.
 
@@ -57,6 +57,10 @@ Organizers can only open their own events. See [account setup and older events](
 | Automated local pilot | 12 connected portal clients, 24 visits completed, 4 visits moved, state preserved after restart |
 
 These are synthetic tests. Coverage means every requested visit has a slot. The pilot separately checks completion. See [the fixtures, limitations and commands](docs/engineering.md#reproducing-the-measurements).
+
+## Cloud deployment
+
+The [deployment guide](docs/operations.md#deploy-the-full-app) covers the Vercel frontend, Render API and Neon database. Open `/#demo` on the Vercel domain for a walkthrough without an account and `/#events` for the organizer workspace.
 
 ## Development
 

@@ -12,8 +12,8 @@ export function useLiveView(path, token) {
       if (!key || (key === topic && socket && socket.readyState <= WebSocket.OPEN)) return;
       socket?.close();
       topic = key;
-      const url = new URL('/live',location.origin);
-      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = new URL('/live',typeof LIVE_ORIGIN==='undefined' ? location.origin : LIVE_ORIGIN);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
       const next = new WebSocket(url);
       socket = next;
       next.onopen = () => next.send(key);

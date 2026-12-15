@@ -13,6 +13,7 @@
     "serve:local": "node scripts/serve-local.mjs",
     "claim:local": "node scripts/claim-local.mjs",
     "build:demo": "node scripts/build-showcase.mjs",
+    "build:frontend": "node scripts/build-frontend.mjs",
     "build": "esbuild web/main.jsx --bundle --minify --outdir=dist",
     "prestart": "npm run build",
     "start": "node server.mjs",

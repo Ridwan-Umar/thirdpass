@@ -2,6 +2,18 @@
 
 ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. Demo offers two eight-team scenarios and a custom scheduler.
 
+## Deploy the full app
+
+Use a private GitHub repository. Keep the laptop database, local .env and organizer records on the laptop. The cloud app starts with a fresh database. Only the canonical production frontend is allowed to change events or subscribe to live updates.
+
+1. Create a Neon Free project with an empty PostgreSQL database. Choose Singapore near the Render service when available. Use the TLS connection string from **Connect**. Store it only in Render's secret environment settings.
+2. Import the private repo as a Render Blueprint using [render.yaml](../render.yaml). Select free compute. Set `DATABASE_URL` to the Neon connection string and `FRONTEND_ORIGIN` to the canonical Vercel HTTPS origin. If Vercel has not assigned the domain, use `https://pending.invalid` temporarily. Copy the service's exact HTTPS origin without a trailing slash. Render sets `RENDER_EXTERNAL_URL` and `PORT` automatically.
+3. Import the same private repo at its root on Vercel Hobby. Use **Other** for the framework. Set `THIRDPASS_API_ORIGIN` to the Render origin before building. [vercel.ts](../vercel.ts) runs the static build, routes portal navigation to React and proxies API requests. Never add a database URL to the frontend.
+4. Set `FRONTEND_ORIGIN` on Render to the final Vercel origin, including `https://` and no path. Redeploy after changing it. This origin appears in judge and participant links. Serving previews from other domains does not authorize them to use production sessions.
+5. Check `/healthz` and `/readyz` on Render. The first is a process check. The second creates the schema on first use and verifies database access. Confirm the frontend returns 401 for a signed-out request to `/api/events`. Try `/#demo` in a fresh browser. Register a test organizer, generate a schedule, open a judge link in a separate session and confirm a completed visit appears on the organizer screen. Sign out and verify the session is invalid.
+
+The frontend includes the synthetic walkthrough, which works while the API sleeps. The first visit to Events after inactivity can take longer. The free service runs one process with in-memory WebSocket subscriptions. Hosted requests allow two parallel optimizer jobs and limit events to 500 teams, 64 judges and 10 reviews per team. These are resource limits. Monitor free quotas and keep billing upgrades disabled. Git-linked production builds follow the main branch.
+
 ## Deploy privately on Windows
 
 For a local event rehearsal with Node.js 20.19+ and PostgreSQL installed, run these commands in PowerShell from the repository root.
@@ -44,7 +56,7 @@ Older events have no owner and stay hidden until the local operator assigns them
 npm run claim:local -- organizer@example.com
 ```
 
-## Build the public demo
+## Build a standalone demo
 
 Run `npm run build:demo` and serve only `.local/showcase` at a static web root. The build runs the sample repair once with the optimizer. Visitors can preview it and switch roles. Final-round matching and custom scheduling run in the browser. No organizer API, access tokens or database are required. Keep the repository, local configuration and live event server separate from that web root.
 

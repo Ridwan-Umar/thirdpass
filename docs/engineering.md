@@ -104,6 +104,6 @@ Install development packages with `npm ci`. Run `npm run test:ui` with Chrome in
 
 The [browser suite](../e2e/judging.spec.mjs) exercises the demo repair, mobile filtering, simulation, role updates and publication. The [pilot](operations.md#run-an-automated-pilot) additionally verifies restart persistence. Both use synthetic events. Neither measures the experience of real attendees on a venue network.
 
-## Before hosting the full organizer service
+## Hosted application
 
-Only the synthetic demo is public. The organizer runs on loopback. A hosted service would need HTTPS, an explicit origin and proxy configuration, secure cookies, account verification and recovery, and shared limits on sign-in attempts. Other priorities include expiring or revoking role links, limiting concurrent simulations and testing backups and restores. The current portal can display an offline message, but visit updates require a live connection.
+The [cloud configuration](operations.md#deploy-the-full-app) uses Vercel for static assets and same-origin HTTP requests. Render checks the HTTPS origin, serves the API and accepts live connections directly from the frontend. Only an opaque notification topic goes to the socket. The demo runs from a sample event prepared at build time. Before handling sensitive real-world rosters, add account verification, password recovery and shared limits on sign-in attempts. Other priorities include expiring or revoking role links, tracking optimizer resource usage and testing backups and restores. The current portal can display an offline message, but visit updates require a live connection.
