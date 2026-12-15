@@ -1,6 +1,6 @@
 # ThirdPass setup and operations
 
-ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. Demo offers two eight-team scenarios.
+ThirdPass helps hackathon organizers set judging hours, manage rosters, and rehearse judge assignments. The Events workspace saves your own events in PostgreSQL. Demo offers two eight-team scenarios and a custom scheduler.
 
 ## Deploy privately on Windows
 
@@ -15,9 +15,9 @@ npm run serve:local
 
 The release command builds the UI, copies runtime files into a new folder under `.local/releases`, installs locked production packages and runs the [automated pilot](#run-an-automated-pilot) against that copy. A failed pilot leaves the last successful release selected. The connection string stays outside the release. The launcher reads the repository's `.env`. Use the local database script only with the bundled local setup.
 
-Open [Events](http://127.0.0.1:4317/#events) on this computer. The private launcher binds the organizer to `127.0.0.1:4317` and the role portals to `127.0.0.1:4318`. It overrides any LAN listener settings. Use the links in a saved event for the correct role. Both addresses stay on this device. The organizer trusts local access, so keep the organizer port private.
+Open [Events](http://127.0.0.1:4317/#events) on this computer. The private launcher binds the organizer to `127.0.0.1:4317` and the role portals to `127.0.0.1:4318`. It overrides any LAN listener settings. Use the links in a saved event for the correct role. Both addresses stay on this device. Keep the organizer port private. Sign in to access events.
 
-After a reboot, start local PostgreSQL and run `npm run serve:local`. For an update, build the next release, stop the old server with Ctrl+C and launch the new one. A development server on port 4317 must also be stopped first. To start the preceding successful build, use `npm run serve:local -- --previous`. This switches application code only. Both versions use the same saved database.
+After a reboot, start local PostgreSQL and run `npm run serve:local`. For an update, build the next release, stop the old server with Ctrl+C and launch the new one. A development server on port 4317 must also be stopped first. To start the preceding successful build, use `npm run serve:local -- --previous`. This switches application code only. Both versions use the same saved database. Releases older than organizer sign-in are blocked by the launcher.
 
 Both listeners return `200` at `/healthz` while running. [Readiness](http://127.0.0.1:4317/readyz) checks the database and built dashboard and returns `503` when unavailable.
 
@@ -34,6 +34,20 @@ Open **Demo** and select [Schedule repair](http://127.0.0.1:4317/#demo) to walk 
 
 Choose a judge to simulate an absence. Compare the original plan with a five-minute extension, or rehearse swapping the second visits for teams 04 and 08 before judging starts. Each scenario shows the judge and time for every final visit.
 
+## Organizer accounts
+
+With PostgreSQL running, open [Events](http://127.0.0.1:4317/#events) and select **Create account**. Enter your name, email and a unique password of 12 to 128 characters. Save the password in a password manager. The local app does not send email or offer password recovery. Use **Sign out** when sharing a computer. A judge or participant opens their private link without an organizer account.
+
+Older events have no owner and stay hidden until the local operator assigns them. On a laptop previously used by a single organizer, register that organizer and run the following in the repository root. Replace the sample email with the registered address. This assigns **all** unassigned events to that account. It leaves every assigned event unchanged. Refresh **Events** afterwards.
+
+```powershell
+npm run claim:local -- organizer@example.com
+```
+
+## Build the public demo
+
+Run `npm run build:demo` and serve only `.local/showcase` at a static web root. The build runs the sample repair once with the optimizer. Visitors can preview it and switch roles. Final-round matching and custom scheduling run in the browser. No organizer API, access tokens or database are required. Keep the repository, local configuration and live event server separate from that web root.
+
 ## Save a judging event
 
 On Windows with PostgreSQL installed under Program Files, run the following from PowerShell before starting the dashboard:
@@ -47,7 +61,7 @@ The script initializes a separate PostgreSQL cluster in `.local/pgdata`, listens
 
 Alternatively, set `DATABASE_URL` in the environment or in a project-root `.env` to a dedicated PostgreSQL database. The application creates its tables on the first request to the events API. Restart the app after changing the connection string.
 
-Open **Events → Create event**, set the date, judging window, minutes per visit, and reviews per team. Add roster rows manually or use the downloadable CSV template. The file uses a header of `type,name,from,until`. Team rows leave both time fields empty. Judge rows accept a single availability window on the event date in 24-hour local time. A blank limit uses the corresponding event boundary.
+Sign in and select **Create event**, set the date, judging window, minutes per visit, and reviews per team. Add roster rows manually or use the downloadable CSV template. The file uses a header of `type,name,from,until`. Team rows leave both time fields empty. Judge rows accept a single availability window on the event date in 24-hour local time. A blank limit uses the corresponding event boundary.
 
 Review the roster before saving. A bad import leaves the draft roster intact. The event and roster are committed together, and the event has its own link for reopening after a refresh or restart.
 

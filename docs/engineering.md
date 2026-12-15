@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The organizer and portal listeners run in the same Node.js process. The organizer calls the full events API. The separate portal listener mounts only role-scoped event routes. The [private launcher](../scripts/serve-local.mjs) keeps both listeners on the laptop.
+The organizer and portal listeners run in the same Node.js process. The organizer signs in with an email and password. The [account routes](../src/auth.mjs) use salted scrypt password hashes. A seven-day HttpOnly, SameSite=Strict cookie carries a random session token. PostgreSQL stores a digest of that token and its expiry. Signing out deletes the session. The server filters the library by organizer and checks ownership before any event route, including schedule changes, simulations and invitation links. The separate portal listener mounts only role-scoped event routes. The [private launcher](../scripts/serve-local.mjs) keeps both listeners on the laptop.
 
 ```mermaid
 flowchart LR
@@ -104,6 +104,6 @@ Install development packages with `npm ci`. Run `npm run test:ui` with Chrome in
 
 The [browser suite](../e2e/judging.spec.mjs) exercises the demo repair, mobile filtering, simulation, role updates and publication. The [pilot](operations.md#run-an-automated-pilot) additionally verifies restart persistence. Both use synthetic events. Neither measures the experience of real attendees on a venue network.
 
-## Before a public launch
+## Before hosting the full organizer service
 
-The organizer relies on loopback access. A hosted deployment needs organizer authentication and per-event authorization before opening the organizer API to the internet. Other priorities include expiring or revoking role links, limiting concurrent simulations and testing backups and restores. The current portal can display an offline message, but visit updates require a live connection.
+Only the synthetic demo is public. The organizer runs on loopback. A hosted service would need HTTPS, an explicit origin and proxy configuration, secure cookies, account verification and recovery, and shared limits on sign-in attempts. Other priorities include expiring or revoking role links, limiting concurrent simulations and testing backups and restores. The current portal can display an offline message, but visit updates require a live connection.

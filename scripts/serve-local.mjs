@@ -5,6 +5,9 @@ if (!existsSync(manifest)) throw new Error('Run npm run release:local first.');
 const versions = JSON.parse(readFileSync(manifest,'utf8'));
 const selected = process.argv.includes('--previous') ? versions.previous : versions.current;
 if (!/^app-[a-zA-Z0-9]+$/.test(selected)) throw new Error('No matching private release is available.');
+if (!existsSync(new URL('../.local/releases/'+selected+'/src/auth.mjs',import.meta.url))) {
+  throw new Error('This release predates organizer sign-in. Build a new release with npm run release:local.');
+}
 const env = new URL('../.env',import.meta.url);
 if (existsSync(env)) process.loadEnvFile(env);
 if (!process.env.DATABASE_URL) throw new Error('Configure DATABASE_URL before starting the private release.');
