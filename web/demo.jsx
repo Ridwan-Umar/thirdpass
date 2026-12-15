@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Board, Heading, Stats } from './board.jsx';
 import { ItineraryView } from './portals.jsx';
-import { Icon } from './ui.jsx';
+import { Icon, Loading } from './ui.jsx';
 
 export function RepairDemo({view,setView,example}) {
   const [data,setData] = useState(example);
@@ -19,7 +19,7 @@ export function RepairDemo({view,setView,example}) {
     return ()=>controller.abort();
   },[example]);
   if (error) return <main className="events intro" role="alert">Demo unavailable. <button onClick={()=>location.reload()}>Retry</button></main>;
-  if (!data) return <main className="intro" role="status">Preparing demo…</main>;
+  if (!data) return <main><Loading>Preparing demo…</Loading></main>;
   const {event,changes} = data;
   const done = stage==='repaired';
   const schedule = done ? data.repaired : data.schedule;
@@ -33,7 +33,7 @@ export function RepairDemo({view,setView,example}) {
       <Stats event={event} schedule={schedule}/>
       <div className="demo-layout">
         <Board event={event} schedule={schedule}/>
-        <aside className="panel repair" data-stage={stage}>
+        <aside className="panel repair" data-stage={stage} aria-live="polite">
           <div className="step-track" aria-hidden="true"><i/><i/><i/></div>
           <div className="kicker"><Icon name={done?'check':'swap'}/>{done?'Schedule repaired':'Judge departure'}</div>
           <h2>{done?'All 8 teams covered':'Asha leaves at 14:15'}</h2>
@@ -41,7 +41,7 @@ export function RepairDemo({view,setView,example}) {
             'Asha has three visits left. Find new slots without repeating a judge or double-booking a team.'}</p>
           {stage==='original' ? <>
             <ul>{changes.filter(c=>c.before.judge==='Asha').map(c=><li key={c.team}><b>{c.team}</b><time>{c.before.start} – {c.before.end}</time></li>)}</ul>
-            <button className="primary" onClick={()=>setStage('preview')}>Preview repair</button>
+            <button className="primary" onClick={()=>setStage('preview')}>Preview repair<Icon name="arrow" size={17}/></button>
           </> : <>
             <ul>{changes.map(c=><li key={c.team}><b>{c.team}</b><small>{c.before.judge} {c.before.start} → {c.after.judge} {c.after.start}</small></li>)}</ul>
             {!done && <><p>Orbit moves to Dev, freeing Noor for Bluebird. Prism keeps its 14:20 visit with Dev and meets Noor at 14:30.</p>

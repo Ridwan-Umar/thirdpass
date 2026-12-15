@@ -1,10 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Brand, Badge, Icon, stateOf, dateLabel, Progress } from './ui.jsx';
+import { Brand, Badge, Icon, stateOf, dateLabel, Progress, ThemeSwitch, Loading } from './ui.jsx';
 import { useLiveView } from './use-live-view.jsx';
 
 export function AccessLinks({eventId}) {
   const [response,setResponse] = useState(null);
   const [error,setError] = useState('');
+  const [copied,setCopied] = useState('');
+  const [copyError,setCopyError] = useState(false);
+  useEffect(()=>{
+    if (!copied) return;
+    const timer=setTimeout(()=>setCopied(''),2400);
+    return ()=>clearTimeout(timer);
+  },[copied]);
+  async function copy(link) {
+    setCopyError(false);
+    try { await navigator.clipboard.writeText(portalUrl(link)); setCopied(link.token); }
+    catch { setCopyError(true); }
+  }
   const [attempt,setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -20,15 +32,20 @@ export function AccessLinks({eventId}) {
     return () => controller.abort();
   },[eventId,attempt]);
   const origin = response?.origin || location.origin;
+  const portalUrl=link=>new URL('/portal-app#access/'+link.token,origin).href;
   const local = ['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
   return <details className="panel access-links"><summary>Judge and team links</summary>
     {response && <p className="notice">{local
       ? 'These links work only on this device. Open a judge and a participant in separate tabs to rehearse.'
       : 'Give each person only their own link.'} Judge links can record completed visits.</p>}
+    {copyError && <p role="alert">Copy unavailable. Use your browser’s copy link option on Open link.</p>}
     {error ? <p role="alert">{error} <button onClick={() => setAttempt(n=>n+1)}>Retry</button></p> :
       response?.links.map(link => <div className="access-row" key={link.token}>
         <span>{link.name} <small>{link.role === 'team' ? 'Participant' : 'Judge'}</small></span>
-        <a target="_blank" rel="noopener noreferrer" href={new URL('/portal-app#access/'+link.token,origin).href}
+        <button onClick={()=>copy(link)} aria-label={'Copy link for '+link.name}>
+          <Icon name={copied===link.token?'check':'copy'} size={16}/><span aria-live="polite">{copied===link.token?'Copied':'Copy'}</span>
+        </button>
+        <a target="_blank" rel="noopener noreferrer" href={portalUrl(link)}
           aria-label={'Open '+link.role+' link for '+link.name}>Open link ↗</a>
       </div>)}
   </details>;
@@ -64,7 +81,7 @@ function Itinerary({token}) {
     } catch { setProblem('This browser could not save the link on this device.'); }
   }
   if (!data || error) return <main className="portal"><section className="panel" role="status">
-    {error || 'Loading your visits…'} {error && <button onClick={refresh}>Retry</button>}</section></main>;
+    {error || <Loading>Loading your visits…</Loading>} {error && <button onClick={refresh}>Retry</button>}</section></main>;
   return <ItineraryView {...{data,update,saving,problem,saved,remember}}/>;
 }
 
@@ -75,10 +92,10 @@ export function ItineraryView({data,update,saving,problem,saved,remember}) {
   const next = visits.find(v=>v.startedAt && !v.completedAt) || visits.find(v=>!v.completedAt);
   const target = judge ? visits.length : event.reviews;
   return <main className="portal events"><div className="intro"><p className="kicker">{event.name} / {judge ? 'Judge' : 'Participant'}</p>
-    <h1>{name}</h1><p>{dateLabel(event.date)}{!judge && ' · Table '+tableNumber}</p></div>
-    <section className="panel next-card"><h2><Icon name="clock"/>{judge ? 'Your next visit' : 'Your next judge'}</h2>
+    <h1>{name}</h1><p className="portal-date"><Icon name="calendar" size={16}/>{dateLabel(event.date)}{!judge && ' · Table '+tableNumber}</p></div>
+    <section className="panel next-card" data-role={role}><h2><Icon name="clock"/>{judge ? 'Your next visit' : 'Your next judge'}</h2>
       {next ? <><strong className="next-name">{judge ? next.team : next.judge}</strong>
-        <p>{next.start}–{next.end} · Table {next.tableNumber} · Visit {next.round}</p>
+        <div className="visit-info"><span>{next.start} – {next.end}</span><span>Table {next.tableNumber}</span><span>Visit {next.round}</span></div>
         {next.delayedAt && <p className="notice warning" role="status">Judge reported a delay. The assigned time is shown above.</p>}
         {next.startedAt && <p className="notice" role="status">Visit in progress</p>}
         {judge && update && <div className="actions">
@@ -92,10 +109,10 @@ export function ItineraryView({data,update,saving,problem,saved,remember}) {
     <section className="panel"><h2>Visit progress</h2><p aria-live="polite"><strong>{done} of {target}</strong> reviews complete</p>
       <Progress done={done} total={target}/>
       {!judge && event.scheduled && visits.length < target && <p>{target-visits.length} requested reviews still need a slot.</p>}
-      <ol className="itinerary">{visits.map(v => <li key={v.id}><span><b>{judge ? v.team : v.judge}</b><small>{v.start}–{v.end} · Table {v.tableNumber}</small></span>
+      <ol className="itinerary">{visits.map(v => <li key={v.id} aria-current={v===next?"step":undefined}><span><b>{judge ? v.team : v.judge}</b><small>{v.start}–{v.end} · Table {v.tableNumber}</small></span>
         <Badge>{stateOf(v)}</Badge></li>)}</ol>
     </section>
-    {remember && <button onClick={remember}>{saved ? 'Forget link on this device' : 'Remember link on this device'}</button>}
+    {remember && <button className="remember" onClick={remember}><Icon name="link"/>{saved ? 'Forget link on this device' : 'Remember link on this device'}</button>}
   </main>;
 }
 
@@ -114,6 +131,6 @@ export function Portal({route}) {
       document.title = oldTitle;
     };
   },[]);
-  return <><header><div className="bar"><Brand/></div></header>
+  return <><header><div className="bar"><Brand/><div className="bar-end"><ThemeSwitch/></div></div></header>
     {token ? <Itinerary key={token} token={token}/> : <main className="portal"><h1>Open your event link</h1><p>Use the judge or participant link your organizer gave you.</p></main>}</>;
 }

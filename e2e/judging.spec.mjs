@@ -6,7 +6,10 @@ import { startTestServer } from '../scripts/isolated-server.mjs';
 
 const capture = process.env.npm_lifecycle_event==='demo:capture';
 const frame = async (page,name) => {
-  if (capture) await page.screenshot({path:'docs/images/'+name+'.png',fullPage:true});
+  if (capture) {
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:'docs/images/'+name+'.png',fullPage:true,animations:'disabled'});
+  }
 };
 async function fits(page) {
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -130,6 +133,14 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     await expect(page.locator('.coverage-bar strong')).toHaveText(['4 / 4','2 / 4']);
     await page.locator('.simulation > summary').click();
     await page.getByText('Judge and team links').click();
+    // Exercise sharing without touching the developer's clipboard.
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+      writeText:async url=>{window.sharedLink=url;}
+    }}));
+    await button('Copy link for Judge 1').click();
+    await expect(button('Copy link for Judge 1')).toHaveText('Copied');
+    expect(await page.evaluate(()=>window.sharedLink)).toBe(
+      await page.getByRole('link',{name:'Open judge link for Judge 1',exact:true}).getAttribute('href'));
     async function open(role) {
       const href = await page.getByRole('link',{name:'Open '+role,exact:true}).getAttribute('href');
       expect(new URL(href).origin).toBe(server.portalOrigin);

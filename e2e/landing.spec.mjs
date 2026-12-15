@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+import { startTestServer } from '../scripts/isolated-server.mjs';
+
+const screen = async (page,name)=>{
+  await page.evaluate(()=>document.fonts.ready);
+  if (process.env.THIRDPASS_PREVIEW) await page.screenshot({path:'.local/'+name+'.png',animations:'disabled'});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name).toBe(true);
+};
+
+test('landing page runs locally, carries counts into the builder and remembers the theme',async ({page})=>{
+  const server=await startTestServer('');
+  const api=[];
+  page.on('request',r=>{if (r.url().includes('/api/')) api.push(r.url());});
+  try {
+    await page.goto(server.organizer);
+    await expect(page.getByRole('heading',{level:1})).toContainText('Every team judged.');
+    await page.setViewportSize({width:1440,height:960});
+    await screen(page,'home');
+    await page.getByRole('button',{name:'Switch to dark mode'}).click();
+    await page.reload();
+    await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();
+    await screen(page,'night');
+    await page.getByRole('button',{name:'Switch to light mode'}).click();
+    for (const width of [320,390,768,1024]) {
+      await page.setViewportSize({width,height:844});
+      await screen(page,'home-'+width);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.getByRole('button',{name:'Site menu'}).click();
+    await page.getByRole('link',{name:'Schedule builder'}).click();
+    await expect(page.getByRole('button',{name:'Site menu'})).toHaveAttribute('aria-expanded','false');
+    await page.getByRole('button',{name:'Increase Teams'}).click();
+    await page.getByRole('spinbutton',{name:'Judges'}).fill('2');
+    await expect(page.getByRole('status')).toHaveText('18 of 27 visits scheduled');
+    await screen(page,'mobile-builder');
+    await page.getByRole('link',{name:'Open full schedule'}).click();
+    await expect(page.getByRole('slider',{name:'Teams'})).toHaveValue('9');
+    await expect(page.getByRole('slider',{name:'Judges'})).toHaveValue('2');
+    await expect(page.locator('.notice')).toContainText('18 of 27');
+    expect(api).toEqual([]);
+    await page.goto(server.organizer+'/#signup');
+    await expect(page.getByRole('heading',{name:'Create an account'})).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('temporarily unavailable');
+    await screen(page,'mobile-signup');
+    await page.getByRole('button',{name:'Sign in'}).click();
+    await page.setViewportSize({width:1280,height:850});
+    await screen(page,'login');
+  } finally {await server.stop();}
+});
+
+test('team itineraries open in grid and list views, and close by keyboard',async ({page})=>{
+  const server=await startTestServer('');
+  try {
+    await page.goto(server.organizer+'/#demo');
+    await expect(page.locator('.slot')).toHaveCount(24);
+    await screen(page,'week9-board');
+    await page.locator('.slot').filter({hasText:'Prism'}).first().click();
+    const detail=page.getByRole('dialog',{name:'Prism'});
+    await expect(detail.getByRole('listitem')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(detail).toHaveCount(0);
+    await page.getByRole('button',{name:'List',exact:true}).click();
+    await page.setViewportSize({width:360,height:804});
+    await page.getByRole('button',{name:'Switch to dark mode'}).click();
+    await page.getByRole('button',{name:'Prism',exact:true}).first().click();
+    await expect(detail.getByRole('listitem')).toHaveCount(3);
+    await screen(page,'week9-dialog');
+    await page.getByRole('button',{name:'Close itinerary'}).click();
+    await page.getByRole('button',{name:'Judge',exact:true}).click();
+    await expect(page.locator('.itinerary li[aria-current="step"]')).toHaveCount(1);
+    await screen(page,'week9-judge');
+    await page.getByRole('button',{name:'Participant',exact:true}).click();
+    await screen(page,'week9-team');
+  } finally {await server.stop();}
+});

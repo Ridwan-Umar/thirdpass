@@ -44,14 +44,23 @@ export function Library({events}) {
   return <main className="events library">
     <div className="intro split"><div><h1>Your events</h1><p>Plan judging sessions and track every review.</p></div>
       <a className="primary" href="#events/new"><Icon name="plus"/>Create event</a></div>
-    <section className="demo-banner">
+    {events.length ? <section className="stats overview" aria-label="Event overview">
+      {[
+        ['calendar','Events',events.length],
+        ['users','Teams',events.reduce((sum,e)=>sum+e.teams,0)],
+        ['check','Reviews complete',events.reduce((sum,e)=>sum+e.completed,0)],
+        ['clock','Needs review',events.filter(e=>status(e)==='Needs review').length]
+      ].map(([icon,label,value])=><div className="panel stat" key={label}>
+        <span className="stat-head"><Icon name={icon}/>{label}</span><strong>{value}</strong>
+      </div>)}
+    </section> : <section className="demo-banner">
       <div><div className="kicker"><Icon name="play" size={16}/> Interactive demo</div>
         <h2>A judge leaves halfway through.</h2>
         <p>See how four changes keep all eight teams on schedule.</p>
         <a className="primary" href="#demo">Explore demo <Icon name="arrow" size={16}/></a>
       </div>
       <ScheduleArt/>
-    </section>
+    </section>}
     <div className="split tools"><h2>Saved events <span className="counter">{events.length}</span></h2>
       {events.length>0 && <div className="filters"><label className="search"><Icon name="search"/>
         <input type="search" aria-label="Search events" placeholder="Search events" value={term} onChange={e=>setTerm(e.target.value)}/></label>
@@ -70,7 +79,7 @@ export function Library({events}) {
       </a>;
     })}</div> : <section className="panel empty">{events.length ?
       <>No matching events. <button onClick={()=>{setTerm('');setFilter('');}}>Clear filters</button></> :
-      <>Create your first event or start with the benchmark roster below.</>}</section>}
+      <><Icon name="calendar" size={30}/><h3>No events yet</h3><p>Create an event with your own roster or try the eight-team example below.</p></>}</section>}
     <a className="benchmark" href="#events/example"><Icon name="lab" size={16}/>Try the 8-team benchmark<Icon name="arrow" size={15}/></a>
   </main>;
 }
