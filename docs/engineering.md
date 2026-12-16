@@ -98,9 +98,13 @@ The prior release used commit `5e43551`. Machine load varied and trial 2 was slo
 
 ### Browser tests
 
-Install development packages with `npm ci`. Run `npm run test:ui` with Chrome installed. To use bundled Chromium on another machine, run `npx playwright install chromium` and set `THIRDPASS_BROWSER` to `chromium`. The demo tests work without PostgreSQL. The live event test uses the local database or a dedicated `THIRDPASS_TEST_DATABASE_URL` and removes its own schema. To regenerate the images and silent recording, install the video encoder with `npx playwright install ffmpeg` and run `npm run demo:capture` with the database available.
+Install development packages with `npm ci`. Run `npm run test:ui` with Chrome installed. To use bundled Chromium on another machine, run `npx playwright install chromium` and set `THIRDPASS_BROWSER` to `chromium`. The demo tests work without PostgreSQL. The live event test uses the local database or a dedicated `THIRDPASS_TEST_DATABASE_URL` and removes its own schema.
 
 The [browser suite](../e2e/judging.spec.mjs) exercises the demo repair, mobile filtering, simulation, role updates and publication. The [pilot](operations.md#run-an-automated-pilot) additionally verifies restart persistence. Both use synthetic events. Neither measures the experience of real attendees on a venue network.
+
+### Updating the screenshots and walkthrough
+
+Run `npx playwright install ffmpeg` once, then `npm run demo:capture` with the test database available. The browser tests capture the schedule, sign-in, events and mobile screens. The [walkthrough script](../scripts/walkthrough.mjs) captures the homepage and roles, then records a captioned tour using the public sample event and the 180-team schedule builder. The frontend build copies the [video](thirdpass-demo.webm) to `/thirdpass-demo.webm`.
 
 ## Current limitations
 

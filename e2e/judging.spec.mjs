@@ -17,32 +17,24 @@ async function fits(page) {
 
 test('show a repair and both itineraries without database access', async ({browser}) => {
   const server = await startTestServer('');
-  const size = {width:1360,height:1080};
-  const context = await browser.newContext({viewport:size,
-    recordVideo:capture ? {dir:'.local/video',size} : undefined});
+  const context = await browser.newContext({viewport:{width:1360,height:1080}});
   const page = await context.newPage();
-  const hold = async () => { if (capture) await page.waitForTimeout(3200); }; // reading time in the recording
   const click = name=>page.getByRole('button',{name,exact:true}).click();
   try {
     await page.goto(server.organizer+'/#demo');
     await expect(page.locator('.slot')).toHaveCount(24);
     await fits(page);
     await frame(page,'schedule');
-    await hold();
     await click('Preview repair');
     await expect(page.locator('.repair li')).toHaveCount(4);
-    await hold();
     await click('Apply demo repair');
     await expect(page.locator('.moved')).toHaveCount(4);
     await frame(page,'repaired');
-    await hold();
     await click('See Prism’s visits');
     await expect(page.locator('.next-name')).toHaveText('Dev');
     await expect(page.locator('.itinerary b')).toHaveText(['Kabir','Dev','Noor']);
-    await hold();
     await click('Judge');
     await expect(page.locator('.itinerary')).toContainText('Prism');
-    await hold();
     await click('Organizer');
     await click('Reset demo');
     await expect(page.locator('.moved')).toHaveCount(0);
@@ -51,12 +43,10 @@ test('show a repair and both itineraries without database access', async ({brows
     await expect(page.locator('.waiting')).toHaveCount(1);
     await page.getByText('Add five minutes').click();
     await expect(page.getByText('Every team has a final visit',{exact:false})).toBeVisible();
-    await hold();
   } finally {
     await context.close();
     await server.stop();
   }
-  if (capture) await page.video().saveAs('docs/thirdpass-demo.webm');
 });
 
 test('old rehearsal links open Final round inside Demo',async ({page})=>{

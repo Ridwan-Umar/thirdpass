@@ -7,7 +7,7 @@
     "benchmark": "node scripts/benchmark.mjs",
     "benchmark:portal": "node scripts/portal-benchmark.mjs",
     "test:ui": "npm run build && playwright test",
-    "demo:capture": "npm run build && playwright test",
+    "demo:capture": "npm run build && playwright test e2e/judging.spec.mjs && node scripts/walkthrough.mjs",
     "pilot": "npm run build && node scripts/pilot.mjs",
     "release:local": "npm run build && node scripts/release-local.mjs",
     "serve:local": "node scripts/serve-local.mjs",

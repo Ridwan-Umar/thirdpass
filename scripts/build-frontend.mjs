@@ -15,6 +15,8 @@ const out = 'dist/frontend';
 await mkdir(out,{recursive:true});
 await cp('web/public',out,{recursive:true});
 await copyFile('web/index.html',out+'/index.html');
+// Serve the README walkthrough directly so it can play outside GitHub.
+await copyFile('docs/thirdpass-demo.webm',out+'/thirdpass-demo.webm');
 // Bundle the sample schedule so the demo works while the API is asleep.
 await build({
   entryPoints:['web/main.jsx','web/kinetic.js'],bundle:true,format:'esm',minify:true,outdir:out+'/assets',

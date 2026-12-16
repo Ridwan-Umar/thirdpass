@@ -32,6 +32,9 @@ test('hosted frontend loads sample data offline and sends API calls to its own d
     await once(server,'listening');
     const base = 'http://127.0.0.1:'+server.address().port;
     page.on('request',req=>{ if (req.url().includes('/api/')) requests.push(req.url()); });
+    const walkthrough = await page.request.get(base+'/thirdpass-demo.webm');
+    expect(walkthrough.headers()['content-type']).toContain('video/webm');
+    expect((await walkthrough.body()).equals(readFileSync('docs/thirdpass-demo.webm'))).toBe(true);
     await page.goto(base+'/#demo');
     await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     await page.getByRole('button',{name:'Preview repair'}).click();
