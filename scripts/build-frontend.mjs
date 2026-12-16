@@ -17,6 +17,6 @@ await cp('web/public',out,{recursive:true});
 await copyFile('web/index.html',out+'/index.html');
 // Bundle the sample schedule so the demo works while the API is asleep.
 await build({
-  entryPoints:['web/main.jsx'],bundle:true,minify:true,outfile:out+'/assets/main.js',
+  entryPoints:['web/main.jsx','web/kinetic.js'],bundle:true,format:'esm',minify:true,outdir:out+'/assets',
   define:{LIVE_ORIGIN:JSON.stringify(origin),SAMPLE_EXPO:JSON.stringify(await buildDemo())}
 });

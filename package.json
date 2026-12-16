@@ -14,7 +14,7 @@
     "claim:local": "node scripts/claim-local.mjs",
     "build:demo": "node scripts/build-showcase.mjs",
     "build:frontend": "node scripts/build-frontend.mjs",
-    "build": "esbuild web/main.jsx --bundle --minify --outdir=dist",
+    "build": "esbuild web/main.jsx web/kinetic.js --format=esm --bundle --minify --outdir=dist",
     "prestart": "npm run build",
     "start": "node server.mjs",
     "test": "node --test"
@@ -30,6 +30,7 @@
     "csv-parse": "^7.0.3",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.180.0"
   }
 }

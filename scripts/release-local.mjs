@@ -13,7 +13,7 @@ const previous = existsSync(manifest) ? JSON.parse(readFileSync(manifest,'utf8')
 // Copy only runtime inputs. Credentials and local PostgreSQL data stay outside the release.
 for (const name of [
   'package.json','package-lock.json','server.mjs','src','db/events.sql','examples/final-round.json',
-  'dist/main.js','dist/main.css','web/index.html','web/public'
+  'dist/main.js','dist/main.css','dist/kinetic.js','web/index.html','web/public'
 ]) {
   cpSync(name,join(target,name),{recursive:true});
 }

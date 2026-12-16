@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Brand, Icon, ThemeSwitch } from './ui.jsx';
+import { Brand, Icon } from './ui.jsx';
 import { fixture } from '../examples/benchmark.mjs';
 import { Scene } from './scene.jsx';
 import { Highlights, Roles } from './highlights.jsx';
@@ -32,8 +32,8 @@ function Planner() {
   return <section id="builder" className="planner panel" aria-label="Schedule preview">
     <div className="planner-settings">
       <div className="kicker"><Icon name="grid" size={16}/>Schedule builder</div>
-      <h2>Try your numbers</h2>
-      <p>One hour of judging, five minutes per visit.</p>
+      <h2>How many visits fit?</h2>
+      <p>Start with an hour. Each review takes five minutes.</p>
       <Count label="Teams" max={180} value={teams} onChange={setTeams}/>
       <Count label="Judges" max={24} value={judges} onChange={setJudges}/>
       <Count label="Reviews per team" max={5} value={reviews} onChange={setReviews}/>
@@ -56,10 +56,10 @@ function Planner() {
 }
 
 const questions=[
-  ['Can I try ThirdPass without an account?',<>Yes. Use the <a href="#builder">schedule builder</a> or <a href="#demo">interactive demo</a>. Sign in to save events and share private links.</>],
+  ['Can I try a schedule before signing up?',<>Yes. Use the <a href="#builder">schedule builder</a> or <a href="#demo">interactive demo</a>. Sign in to save events and share private links.</>],
   ['Do judges and teams need to sign up?', 'Only the organizer needs an account. Judges and teams open their individual links to see their visits. Anyone with a judge link can update that judge’s visits, so share it privately.'],
-  ['What if there aren’t enough slots?',<>The schedule shows missing reviews. You can change the judge count or time window in the <a href="#demo/custom">custom schedule</a> to see what fits.</>],
-  ['What happens when a judge leaves early?',<>ThirdPass looks for new slots without repeating judges or double-booking teams. You can <a href="#demo">try a repair</a> with eight teams and four judges.</>]
+  ['How do I know if I need more judges?',<>Check the number of unassigned reviews. You can change the judge count or time window in the <a href="#demo/custom">custom schedule</a> to see what fits.</>],
+  ['Can I move visits after judging starts?',<>Yes. Preview the changes before you publish. Completed reviews stay put, and teams still meet a different judge each time. You can <a href="#demo">try a repair</a> with eight teams and four judges.</>]
 ];
 
 export function Landing({route}) {
@@ -69,38 +69,44 @@ export function Landing({route}) {
     setOpen(false);
   },[route]);
   return <div className="home" onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}}>
-    <header><div className="topline">
-      <a href="#home"><Brand/></a>
-      <nav id="home-nav" aria-label="Site" className={open?'expanded':''} onClick={()=>setOpen(false)}>
-        <a href="#how">How it works</a><a href="#builder">Schedule builder</a><a href="#roles">Roles</a><a href="#faq">FAQ</a>
-      </nav>
-      <div className="home-actions"><ThemeSwitch/><a href="#events">Sign in</a>
-        <a className="primary" href="#signup">Get started <Icon name="arrow" size={17}/></a>
-        <button className="menu" aria-label="Site menu" aria-expanded={open} aria-controls="home-nav" onClick={()=>setOpen(!open)}><Icon name={open?'close':'menu'}/></button>
-      </div>
-    </div></header>
     <main>
       <section className="hero">
+        <header className="topline">
+          <a href="#home" className="signature"><Brand/></a>
+          <nav id="home-nav" aria-label="Site" className={open?'expanded':''} onClick={()=>setOpen(false)}>
+            <a href="#how">How it works</a><a href="#builder">Schedule builder</a><a href="#roles">Roles</a><a href="#faq">FAQ</a>
+          </nav>
+          <div className="home-actions">
+            <a href="#events">Sign in</a>
+            <a href="#signup"><i><Icon name="right" size={15}/></i>Get started</a>
+            <button className="menu" aria-label="Site menu" aria-expanded={open} aria-controls="home-nav" onClick={()=>setOpen(!open)}><Icon name={open?'close':'menu'}/></button>
+          </div>
+        </header>
         <div className="hero-copy">
-          <h1>Every team judged.<br/><em>Right on time.</em></h1>
-          <p>Schedule judging for your hackathon or project expo.<br className="wide-break"/> Reassign visits and share updates when a judge leaves.</p>
-          <div className="hero-links"><a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
-            <a className="outline" href="#demo"><Icon name="play" size={20}/>Try live demo</a></div>
+          <h1>Hackathon<br/><svg viewBox="0 0 90 88" aria-hidden="true">
+            {[2,1,0].map(i=><path key={i} transform={'translate(0 '+i*13+')'} stroke="currentColor" strokeWidth="1.35"
+              fill={i===1?'#ff883e':'#fffcf6'} d="M5 25 39 5Q45 2 51 5L85 25Q91 29 85 33L51 53Q45 56 39 53L5 33Q-1 29 5 25Z"/>)}
+            <path d="M36 28l8 5 12-9" stroke="currentColor" strokeWidth="3" fill="none"/>
+          </svg> judging,<br/>on time.</h1>
+          <div className="hero-links">
+            <a href="#demo"><i><Icon name="right" size={16}/></i>Try the demo</a>
+            <a href="#builder">Build a schedule <Icon name="arrow" size={17}/></a>
+          </div>
+          <p>Match judges to teams, share visit times and adjust the schedule when a judge leaves early.</p>
         </div>
         <Scene/>
       </section>
       <section id="how" className="feature-section">
-        <div className="section-title"><span className="kicker">How it works</span><h2>From roster to final review</h2></div>
+        <div className="section-title"><h2>Plan the judging<br/>rounds.</h2><span>/ 01 &nbsp; How it works</span></div>
         <Planner/>
         <Highlights/>
       </section>
       <Roles/>
-      <section id="faq"><h2>Frequently asked questions</h2>
+      <section id="faq"><h2>Before the event.</h2>
         <div>{questions.map(([q,a])=><details key={q}><summary>{q}<Icon name="plus"/></summary><p>{a}</p></details>)}</div>
       </section>
       <section className="closing">
-        <img src="/stack.svg" alt="" width="96" height="86"/>
-        <h2>Ready for judging day?</h2>
+        <h2>Set up your event.</h2>
         <a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
       </section>
     </main>

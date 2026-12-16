@@ -9,7 +9,7 @@ const moves = [
   ['Mosaic','Asha','14:25','Kabir','14:30']
 ];
 const phases = [
-  ['Asha has three more visits. See what happens when she leaves at 14:15.', 'Asha leaves early', 'clock'],
+  ['Three teams are still waiting for her. See which visits need to move.', 'Asha leaves early', 'clock'],
   ['Three visits need new judges. Moving Orbit to Dev frees Noor for Bluebird.', 'Repair schedule', 'swap'],
   ['All 24 visits fit again. The 12 completed reviews stayed in place.', 'Replay example', 'reset']
 ];
@@ -21,7 +21,7 @@ export function Highlights() {
   return <div className="highlights">
     <article className="panel example">
       <div className="kicker"><Icon name="swap" size={16}/>Schedule repair</div>
-      <h3>When a judge leaves early</h3>
+      <h3>Asha has to leave at 14:15.</h3>
       <p aria-live="polite">{text}</p>
       <div className="move-list" data-phase={phase}>
         <div className="split"><b>Sample event</b><span>{count} of 24 visits scheduled</span></div>
@@ -43,7 +43,7 @@ export function Highlights() {
     </article>
     <article className="panel share">
       <div className="kicker"><Icon name="link" size={16}/>Private links</div>
-      <h3>One link per person</h3>
+      <h3>Share a personal timetable.</h3>
       <p>Send judges and teams their own schedules. Only the organizer needs an account.</p>
       <div className="link-sample" aria-hidden="true">
         <span><Icon name="person"/>Noor</span><Icon name="link"/><span><Icon name="calendar"/>Itinerary</span>
@@ -51,19 +51,19 @@ export function Highlights() {
     </article>
     <article className="panel updates">
       <div className="kicker"><Icon name="clock" size={16}/>Live updates</div>
-      <h3>Everyone sees the change</h3>
-      <p>Publish a repair and connected phones show the new visit times.</p>
+      <h3>Change the time once.</h3>
+      <p>Once you publish, judges and teams see the new time on their phones.</p>
       <div className="update-sample"><Icon name="check"/><b>Orbit</b> <s>Noor · 14:20</s> <Icon name="arrow" size={15}/>Dev · 14:30</div>
     </article>
   </div>;
 }
 
 const roles = [
-  {name:'Organizer',icon:'events',url:'#demo',title:'Innovate Expo',copy:'Plan visits, track coverage and approve schedule changes.',
+  {name:'Organizer',art:'calendar',url:'#demo',title:'Innovate Expo',copy:'Build the timetable and decide which visits to move.',
     rows:[['Teams covered','8 of 8'],['Visits scheduled','24 of 24'],['Reviews complete','12 of 24']]},
-  {name:'Judge',icon:'person',url:'#demo/judge',title:'Noor’s next visits',copy:'See which table to visit next and record each review.',
+  {name:'Judge',art:'medal',url:'#demo/judge',title:'Noor’s next visits',copy:'Find your next table and mark visits complete.',
     rows:[['Sprout · Table 08','14:15'],['Orbit · Table 01','14:20'],['Pixel · Table 07','14:25']]},
-  {name:'Participant',icon:'users',url:'#demo/participant',title:'Team Prism',copy:'Check who is coming to your table and when to be ready.',
+  {name:'Participant',art:'pass',url:'#demo/participant',title:'Team Prism',copy:'See who will review your project and when to expect them.',
     rows:[['Kabir','14:05'],['Asha','14:15'],['Dev','14:20']]}
 ];
 
@@ -72,27 +72,28 @@ export function Roles() {
   const step=delta=>setIndex(i=>(i+delta+roles.length)%roles.length);
   return <section id="roles" className="roles" aria-label="Explore roles" aria-roledescription="carousel"
     onKeyDown={e=>{
-      if (e.key==='ArrowRight'||e.key==='ArrowLeft') {
+      if (matchMedia('(max-width:760px)').matches && (e.key==='ArrowRight'||e.key==='ArrowLeft')) {
         e.preventDefault();
         e.currentTarget.querySelector('.role-controls button').focus({preventScroll:true});
         step(e.key==='ArrowRight'?1:-1);
       }
     }}>
-    <div className="section-title"><span className="kicker">Roles</span><h2>One event, three views</h2></div>
+    <div className="section-title"><h2>Who’s at<br/>the event?</h2><span>/ 02 &nbsp; Roles</span></div>
     <div className="role-deck">
-      {roles.map(({name,icon,url,title,copy,rows},i)=>{
-        const pos=(i-index+3)%3;
-        return <article key={name} className={'panel role-card position-'+pos} aria-hidden={pos!==0}>
-          <span className={'role-icon tone'+i}><Icon name={icon} size={26}/></span>
-          <h3>{name}</h3><p>{copy}</p>
+      {roles.map(({name,art,url,title,copy,rows},i)=>
+        <article key={name} className={'role-card'+(i===index?' selected':'')}>
+          <span className="role-number" aria-hidden="true">/ 0{i+1}</span>
+          <div className="role-face">
+            <img src={'/'+art+'.webp'} width="504" height="448" alt="" loading="lazy"/>
+            <h3>{name}</h3>
+            <p>{copy}</p>
+          </div>
           <div className="mini-portal">
             <strong>{title}</strong>
             {rows.map(([key,value])=><div key={key}><span>{key}</span><b>{value}</b></div>)}
           </div>
-          <a tabIndex={pos?-1:0} href={url} className="full-link">View {name.toLowerCase()} demo <Icon name="arrow" size={16}/></a>
-          {pos!==0 && <button tabIndex={-1} aria-label={'Show '+name} onClick={()=>setIndex(i)}/>}
-        </article>;
-      })}
+          <a href={url} className="full-link">View {name.toLowerCase()} demo <Icon name="arrow" size={16}/></a>
+        </article>)}
     </div>
     <div className="role-controls">
       <button aria-label="Previous role" onClick={()=>step(-1)}><Icon name="back"/></button>
