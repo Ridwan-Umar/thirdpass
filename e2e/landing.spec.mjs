@@ -7,24 +7,17 @@ const screen = async (page,name)=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name).toBe(true);
 };
 
-test('landing page runs locally, carries counts into the builder and remembers the theme',async ({page})=>{
+test('landing page runs locally, carries counts into the builder and keeps the framed design',async ({page})=>{
   const server=await startTestServer('');
   const api=[];
   page.on('request',r=>{if (r.url().includes('/api/')) api.push(r.url());});
   try {
     await page.goto(server.organizer);
-    await expect(page.getByRole('heading',{level:1})).toContainText('Every team judged.');
+    await expect(page.getByRole('heading',{level:1})).toContainText('Hackathon');
     await page.setViewportSize({width:1440,height:960});
     await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
-    await expect(page.getByRole('button',{name:'Switch to light mode'})).toBeVisible();
+    await expect(page.locator('.hero')).toHaveCSS('color','rgb(18, 18, 17)');
     await screen(page,'home');
-    await page.getByRole('button',{name:'Switch to light mode'}).click();
-    await page.reload();
-    await expect(page.locator('html')).toHaveCSS('color-scheme','light');
-    await screen(page,'home-light');
-    await page.getByRole('button',{name:'Switch to dark mode'}).click();
-    await page.reload();
-    await expect(page.locator('html')).toHaveCSS('color-scheme','dark');
     for (const width of [320,390,768,1024]) {
       await page.setViewportSize({width,height:844});
       await screen(page,'home-'+width);
@@ -58,8 +51,8 @@ test('home illustrates the sample repair and opens the selected role',async ({pa
     await page.setViewportSize({width:1280,height:720});
     await page.goto(server.organizer);
     await screen(page,'redesign-laptop');
-    await expect(page.locator('.core img')).toHaveJSProperty('complete',true);
-    expect(await page.locator('.core img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.scene img')).toHaveJSProperty('complete',true);
+    expect(await page.locator('.scene img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('link',{name:'How it works'}).click();
     const example=page.locator('.example');
     await example.getByText('Asha leaves early').click();
@@ -73,13 +66,16 @@ test('home illustrates the sample repair and opens the selected role',async ({pa
     await example.getByText('Replay example').click();
     await expect(example.locator('.move-list')).toHaveAttribute('data-phase','0');
     await page.getByRole('link',{name:'Roles',exact:true}).click();
-    await page.getByRole('button',{name:'Next role'}).click();
+    await expect(page.locator('.role-card:visible')).toHaveCount(3);
     await page.getByRole('link',{name:'View judge demo'}).click();
     await expect(page.locator('.role-picker select')).toHaveValue('Noor');
     await page.goBack();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize({width:390,height:844});
-    await expect(page.locator('.core img')).toHaveCSS('animation-name','none');
+    await expect(page.locator('.scene img')).toHaveCSS('animation-name','none');
+    await page.getByRole('button',{name:'Next role'}).click();
+    await expect(page.getByRole('heading',{name:'Judge',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Previous role'}).click();
     await page.getByRole('button',{name:'Previous role'}).click();
     await screen(page,'redesign-roles');
     await page.getByRole('link',{name:'View participant demo'}).click();
@@ -129,5 +125,32 @@ test('team itineraries open in grid and list views, and close by keyboard',async
     await screen(page,'judge-preview');
     await page.getByRole('button',{name:'Participant',exact:true}).click();
     await screen(page,'participant-preview');
+  } finally {await server.stop();}
+});
+
+test('the homepage keeps a still stopwatch when the 3D bundle cannot load',async ({page})=>{
+  const server=await startTestServer('');
+  try {
+    await page.route('**/assets/kinetic.js',route=>route.abort());
+    await page.goto(server.organizer);
+    const poster=page.locator('.scene img');
+    await expect(poster).toBeVisible();
+    await expect(poster).toHaveJSProperty('complete',true);
+    expect(await poster.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByRole('group',{name:'Motion'})).toHaveCount(0);
+    await page.getByRole('link',{name:'Try the demo'}).click();
+    await expect(page.locator('.slot')).toHaveCount(24);
+  } finally {await server.stop();}
+});
+
+test('the workspace remembers its theme across reloads',async ({page})=>{
+  const server=await startTestServer('');
+  try {
+    await page.goto(server.organizer+'/#demo');
+    for(const theme of ['light','dark']){
+      await page.getByRole('button',{name:'Switch to '+theme+' mode'}).click();
+      await page.reload();
+      await expect(page.locator('html')).toHaveCSS('color-scheme',theme);
+    }
   } finally {await server.stop();}
 });
