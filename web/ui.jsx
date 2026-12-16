@@ -29,9 +29,8 @@ export function Icon({name,size=18}) {
 }
 
 export function Brand() {
-  return <span className="brand"><svg width="33" height="34" viewBox="0 0 32 34" aria-hidden="true">
-    {[15,8,1].map((y,i)=><path key={y} transform={'translate(0 '+y+')'} d="M2 8 15 1Q16 0 17 1L30 8Q32 9 30 10L17 17Q16 18 15 17L2 10Q0 9 2 8"
-      fill={['#391ba8','#6743f1','#967aff'][i]} stroke="var(--surface)" strokeWidth="1.4"/>)}
+  return <span className="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true">
+    <rect x="2" y="2" width="30" height="30" rx="9" fill="none" stroke="currentColor" strokeWidth="2"/><path fill="currentColor" d="M7 23l5-12h3l-5 12zm6 0 5-12h3l-5 12zm6 0 5-12h3l-5 12z"/>
   </svg>ThirdPass</span>;
 }
 
