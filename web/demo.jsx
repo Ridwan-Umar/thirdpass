@@ -29,7 +29,7 @@ export function RepairDemo({view,setView,example}) {
   const visits = schedule.visits.filter(v=>v[role]===name).map(v=>({...v,tableNumber:teams.indexOf(v.team)+1}));
   const person = {name,role,visits,event:{...event,scheduled:true},tableNumber:teams.indexOf(name)+1};
   return view==='Organizer' ? <main>
-      <Heading event={event} demo><span className="scenario-status" data-done={done}>{done ? "Repair applied" : stage==="preview" ? "Review changes" : "Judge leaving"}</span></Heading>
+      <Heading event={event} demo><span className="scenario-status" data-done={done}>{done ? "Repair applied" : stage==="preview" ? "Review changes" : "Judge leaving at 14:15"}</span></Heading>
       <Stats event={event} schedule={schedule}/>
       <div className="demo-layout">
         <Board event={event} schedule={schedule}/>
@@ -37,14 +37,14 @@ export function RepairDemo({view,setView,example}) {
           <div className="step-track" aria-hidden="true"><i/><i/><i/></div>
           <div className="kicker"><Icon name={done?'check':'swap'}/>{done?'Schedule repaired':'Judge departure'}</div>
           <h2>{done?'All 8 teams covered':'Asha leaves at 14:15'}</h2>
-          <p>{done?'Four visits moved. The 12 completed reviews stayed in place.':
-            'Asha has three visits left. Find new slots without repeating a judge or double-booking a team.'}</p>
+          <p>{done?'Four visits changed. The 12 completed reviews stayed with their original judges.':
+            'Three teams still need a visit. See how to fit them in before 14:35 with a different judge each time.'}</p>
           {stage==='original' ? <>
             <ul>{changes.filter(c=>c.before.judge==='Asha').map(c=><li key={c.team}><b>{c.team}</b><time>{c.before.start} – {c.before.end}</time></li>)}</ul>
             <button className="primary" onClick={()=>setStage('preview')}>Preview repair<Icon name="arrow" size={17}/></button>
           </> : <>
             <ul>{changes.map(c=><li key={c.team}><b>{c.team}</b><small>{c.before.judge} {c.before.start} → {c.after.judge} {c.after.start}</small></li>)}</ul>
-            {!done && <><p>Orbit moves to Dev, freeing Noor for Bluebird. Prism keeps its 14:20 visit with Dev and meets Noor at 14:30.</p>
+            {!done && <><p>Moving Orbit to Dev frees Noor to visit Bluebird. Prism keeps its visit with Dev and meets Noor at 14:30.</p>
               <button className="primary" onClick={()=>setStage('repaired')}>Apply demo repair<Icon name="check"/></button></>}
             {done && <button className="primary" onClick={()=>{setView('Participant');setRoleName({...roleName,Participant:'Prism'});}}>See Prism’s visits</button>}
             <button onClick={()=>setStage('original')}><Icon name="reset"/>Reset demo</button>
@@ -52,7 +52,7 @@ export function RepairDemo({view,setView,example}) {
         </aside>
       </div>
     </main> : <>
-      <div className="role-picker"><label>Preview as<select value={name} onChange={e=>setRoleName({...roleName,[view]:e.target.value})}>
+      <div className="role-picker"><label>Viewing as<select value={name} onChange={e=>setRoleName({...roleName,[view]:e.target.value})}>
         {event.roster.filter(r=>r.type===role).map(r=><option key={r.name}>{r.name}</option>)}</select></label>
         <span>{done?'Repaired':'Original'} schedule · View only</span></div>
       <ItineraryView data={person}/>

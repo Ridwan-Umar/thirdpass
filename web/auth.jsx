@@ -67,14 +67,14 @@ export function SignIn({account,register}) {
   }
   return <main className="welcome">
     <section className="pitch">
-      <img src="/stack.svg" width="400" height="360" alt=""/>
-      <h2>Every team judged.<br/>Right on time.</h2>
-      <a href="#demo"><Icon name="play"/>Try the interactive demo</a>
+      <img src="/stopwatch.webp" width="1100" height="1100" alt=""/>
+      <h2>See how a schedule<br/>changes in real time.</h2>
+      <a href="#demo"><Icon name="play"/>Explore a sample event</a>
     </section>
     <section className="credentials">
-      <span className="kicker"><Icon name="shield" size={16}/>Organizer workspace</span>
+      <span className="kicker"><Icon name="shield" size={16}/>Organizer access</span>
       <h1>{create?'Create an account':'Sign in'}</h1>
-      <p>{create?'Set up a private library for your events.':'Open your events and judging schedules.'}</p>
+      <p>{create?'Save your first roster and share individual schedules.':'Continue planning your next judging session.'}</p>
       {account.error && <p role="alert">{account.error} {account.canRetry && <button type="button" className="text-action"
         disabled={account.busy} onClick={()=>{account.clear();account.update();}}>Retry connection</button>}</p>}
       <form onSubmit={submit}>
@@ -89,7 +89,7 @@ export function SignIn({account,register}) {
         {create && <small>Use at least 12 characters.</small>}
         <button className="primary" disabled={account.busy}>{account.busy?'Please wait…':create?'Create account':'Sign in'}</button>
       </form>
-      <p>{create?'Already registered?':'New to ThirdPass?'} <button className="switch" disabled={account.busy}
+      <p>{create?'Already have an account?':'New to ThirdPass?'} <button className="switch" disabled={account.busy}
         onClick={()=>{account.clear();setVisible(false);setCreate(!create);}}>{create?'Sign in':'Create account'}</button></p>
     </section>
   </main>;

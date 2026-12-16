@@ -21,7 +21,7 @@ function CustomSchedule({query}) {
   const fields = [['Teams',180,1],['Judges',24,1],['Minutes',120,5],['Reviews per team',5,1]];
   return <main>
     <div className="intro"><div className="kicker">Schedule builder</div>
-      <h1>Custom schedule</h1><p>Adjust the roster to recalculate the schedule. Each visit takes five minutes with a different judge.</p></div>
+      <h1>Custom schedule</h1><p>Change the numbers to see how many five-minute visits fit. Each team meets a new judge every time.</p></div>
     <div className="layout">
       <aside className="panel controls builder">
         {fields.map(([label,max,step],i)=><label key={label}>{label}<output>{sizes[i]}</output>
@@ -46,7 +46,7 @@ function CustomSchedule({query}) {
 const plans = [
   ['original', 'Original schedule', 'Finish by 5:00 PM.'],
   ['extend', 'Add five minutes', 'Allow one extra visit per judge.'],
-  ['swap', 'Swap in round 2', 'Rehearse swapping the second judges for teams 04 and 08 before the event.']
+  ['swap', 'Swap in round 2', 'Try a different plan for round two by switching the judges for teams 04 and 08.']
 ];
 
 function timeLabel(time) {
@@ -64,7 +64,7 @@ function Results({ data, absent }) {
     <div className="metrics" aria-live="polite">
       <div><span>Teams covered</span><strong>{covered}<small> / {teams.length}</small></strong></div>
       <div><span>Available slots</span><strong>{slots.length}</strong></div>
-      <div><span>Single-judge absences covered</span><strong>{absencesCovered}<small> / {judges.length}</small></strong></div>
+      <div><span>Absences covered</span><strong>{absencesCovered}<small> / {judges.length}</small></strong></div>
     </div>
     <section className="panel assignments">
       <h2>Team assignments</h2>
@@ -94,8 +94,8 @@ function Rehearsal() {
   const judges = result.judges;
 
   return <main>
-      <div className="intro"><p className="kicker">Sample expo</p><h1>Final round</h1>
-        <p>Each team needs five minutes with a third judge. See who can finish when someone leaves.</p></div>
+      <div className="intro"><p className="kicker">Sample event / Rehearsal</p><h1>Final round</h1>
+        <p>Two rounds are complete. Can every team meet a third judge before 5 PM?</p></div>
       <div className="layout">
         <aside className="panel controls"><h2>Scenario</h2>
           <label htmlFor="absent">Leaves at 4:45 PM</label>

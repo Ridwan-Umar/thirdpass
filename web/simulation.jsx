@@ -54,7 +54,7 @@ function Results({report, stale}) {
   const full = key => rows.filter(row => row[key].covered === teams).length;
   return <div className="comparison">
     {stale && <p className="notice warning" role="alert">The live schedule changed. These results use the earlier schedule. Run again for current results.</p>}
-    <h3>Departures with every team covered at {departure}</h3>
+    <h3>How often can every team finish if a judge leaves at {departure}?</h3>
     <CoverageBar label="ThirdPass" count={full('thirdpass')} total={rows.length}/>
     <CoverageBar label="First available" count={full('firstAvailable')} total={rows.length}/>
     <p>Each team needs {event.reviews} distinct {event.reviews === 1 ? 'judge' : 'judges'}. Coverage counts scheduled visits, including those already completed.</p>
@@ -118,7 +118,7 @@ export function Simulation({event, schedule, refresh}) {
 
   return <details className="simulation">
     <summary>Simulate judge departures <span>Read only</span></summary>
-    <p>Choose a time to see what happens if any one judge leaves. Each test starts from the same schedule. Your live assignments stay unchanged.</p>
+    <p>Choose a time and run a separate test for each judge leaving then. Compare the two ways of filling gaps without changing your live schedule.</p>
     {count || busy ? <form className="actions" onSubmit={run}>
       <label>Departure time<input type="time" required min={event.start} max={event.end} disabled={busy}
         value={departure} onChange={e => {setDeparture(e.target.value); setReport(null); setError('');}}/></label>

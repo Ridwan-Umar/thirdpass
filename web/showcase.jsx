@@ -15,11 +15,11 @@ function Showcase() {
   return <>
     <header><div className="bar showcase">
       <a href="#demo"><Brand/></a>
-      <span>Judging schedules for project expos</span>
+      <span>Hackathon judging</span>
       <strong><Icon name="play" size={17}/>Interactive demo</strong><ThemeSwitch/>
     </div></header>
     <DemoSection finalRound={hash==='#demo/final-round'} custom={hash==='#demo/custom'} example={SAMPLE_EXPO}/>
-    <footer>Sample data only. Changes stay in this tab and reset on refresh.</footer>
+    <footer>This example resets when you reload the page.</footer>
   </>;
 }
 

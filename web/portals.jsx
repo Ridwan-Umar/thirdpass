@@ -96,17 +96,17 @@ export function ItineraryView({data,update,saving,problem,saved,remember}) {
     <section className="panel next-card" data-role={role}><h2><Icon name="clock"/>{judge ? 'Your next visit' : 'Your next judge'}</h2>
       {next ? <><strong className="next-name">{judge ? next.team : next.judge}</strong>
         <div className="visit-info"><span>{next.start} – {next.end}</span><span>Table {next.tableNumber}</span><span>Visit {next.round}</span></div>
-        {next.delayedAt && <p className="notice warning" role="status">Judge reported a delay. The assigned time is shown above.</p>}
+        {next.delayedAt && <p className="notice warning" role="status">The judge is running late. The time above is the original slot.</p>}
         {next.startedAt && <p className="notice" role="status">Visit in progress</p>}
         {judge && update && <div className="actions">
           {!next.startedAt && <button className="primary" disabled={saving} onClick={() => update(next,'start')}>Start visit</button>}
           <button className={next.startedAt ? 'primary' : ''} disabled={saving} onClick={() => update(next,'complete')}>Mark complete</button>
           <button disabled={saving || Boolean(next.delayedAt)} onClick={() => update(next,'delay')}>Report delay</button></div>}</> :
-        <p>{!event.scheduled ? 'Waiting for the organizer to generate a schedule.' :
+        <p>{!event.scheduled ? 'Your timetable will appear when the organizer creates the schedule.' :
           visits.length ? 'All scheduled visits are complete.' : 'No visits have been assigned.'}</p>}
       {problem && <p role="alert">{problem}</p>}
     </section>
-    <section className="panel"><h2>Visit progress</h2><p aria-live="polite"><strong>{done} of {target}</strong> reviews complete</p>
+    <section className="panel"><h2>Your timetable</h2><p aria-live="polite"><strong>{done} of {target}</strong> reviews complete</p>
       <Progress done={done} total={target}/>
       {!judge && event.scheduled && visits.length < target && <p>{target-visits.length} requested reviews still need a slot.</p>}
       <ol className="itinerary">{visits.map(v => <li key={v.id} aria-current={v===next?"step":undefined}><span><b>{judge ? v.team : v.judge}</b><small>{v.start}–{v.end} · Table {v.tableNumber}</small></span>
@@ -132,5 +132,5 @@ export function Portal({route}) {
     };
   },[]);
   return <><header><div className="bar"><Brand/><div className="bar-end"><ThemeSwitch/></div></div></header>
-    {token ? <Itinerary key={token} token={token}/> : <main className="portal"><h1>Open your event link</h1><p>Use the judge or participant link your organizer gave you.</p></main>}</>;
+    {token ? <Itinerary key={token} token={token}/> : <main className="portal empty-portal"><img src="/pass.webp" width="175" height="156" alt=""/><h1>Open your event link</h1><p>Ask the organizer for your personal judge or team link. It opens your timetable directly.</p></main>}</>;
 }

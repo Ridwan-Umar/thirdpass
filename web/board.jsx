@@ -4,7 +4,7 @@ import { Badge, Icon, Progress, stateOf, dateLabel } from './ui.jsx';
 
 export function Heading({event,children,demo}) {
   return <div className="intro">
-    {demo ? <div className="kicker">Sample event</div> : <a href="#events">All events</a>}
+    {demo ? <div className="kicker">Sample event / Organizer</div> : <a href="#events">All events</a>}
     <div className="split"><h1>{event.name}</h1>{children}</div>
     <p className="metadata"><span><Icon name="calendar"/>{dateLabel(event.date)}</span>
       <span><Icon name="clock"/>{event.start} – {event.end}</span>
@@ -26,7 +26,7 @@ export function Stats({event,schedule}) {
     <div className="panel stat" key={label}>
       <div className="stat-head"><Icon name={icon}/>{label}</div>
       <strong>{n}{total && <small> / {total}</small>}</strong>
-      {total ? <Progress done={n} total={total}/> : <small>{n ? 'Check coverage' : 'All visits assigned'}</small>}
+      {total ? <Progress done={n} total={total}/> : <small>{n ? 'Review open slots' : 'No gaps'}</small>}
     </div>)}</div>;
 }
 
@@ -83,7 +83,7 @@ export function Board({event,schedule}) {
     <div className="split"><h2>Judging schedule</h2>{canGrid && <div className="segmented">
       <button aria-pressed={grid} onClick={()=>{setGrid(true);setTeam('');setJudge('');setPage(0);}}><Icon name="grid" size={16}/>Grid</button>
       <button aria-pressed={!grid} onClick={()=>setGrid(false)}><Icon name="list" size={16}/>List</button></div>}</div>
-    {schedule.visits.length>0 && <p className="board-hint">Select a team to see all its visits.</p>}
+    {schedule.visits.length>0 && <p className="board-hint">Select a team to open its full timetable.</p>}
     {grid && canGrid && schedule.visits.length ? <Grid event={event} schedule={schedule} judges={judges} inspect={inspect} visits={schedule.visits}/> :
       <><div className="filters">
         <select aria-label="Filter by team" value={team} onChange={e=>{setTeam(e.target.value);setPage(0);}}>
@@ -96,7 +96,7 @@ export function Board({event,schedule}) {
         <tbody>{visits.slice(current*30,current*30+30).map(v=><tr key={v.id}>
           <td>{v.start}–{v.end}</td><th scope="row"><button className="team-link" onClick={()=>inspect(v.team)}>{v.team}</button></th><td>{v.judge}</td><td>{v.round}</td>
           <td><Badge>{v.moved ? 'Moved' : stateOf(v)}</Badge></td></tr>)}</tbody>
-      </table></div> : <p>No visits match this view.</p>}
+      </table></div> : <p>No visits match these filters. Try another team or judge.</p>}
       {pages>1 && <div className="actions"><button disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
         <span>Page {current+1} of {pages}</span><button disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>}</>}
   </section>;

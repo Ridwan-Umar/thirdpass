@@ -61,7 +61,7 @@ export function Recovery({ event, schedule, refresh, onPublished }) {
     {confirmation && <p className="notice" role="status">{confirmation}</p>}
     {available.length > 0 && <details>
       <summary>Recover schedule</summary>
-      <p>Earlier visits and visits marked in progress or complete stay in place. Changes go live when you publish.</p>
+      <p>Choose who is leaving and when. Earlier visits and reviews already underway or complete stay in place. Only published changes reach judges and teams.</p>
       <fieldset disabled={busy}>
         <div className="form-grid">
           <label>Judge leaving<select value={judge} onChange={e => {reset(); setJudge(e.target.value);}}>
@@ -79,7 +79,7 @@ export function Recovery({ event, schedule, refresh, onPublished }) {
         </div>
         {error && <p role="alert" className="notice warning">{error}</p>}
         {preview && <div className="proposal">
-          <h3>Proposed schedule</h3>
+          <h3>Review the changes</h3>
           <p><b>{preview.scheduled} of {preview.requested} visits</b> by {event.end} · {preview.protectedCount} protected · {preview.keptCount} unchanged</p>
           {!preview.optimal && <p className="notice warning">The search reached its limit. A different plan may fit more visits or move fewer assignments.</p>}
           {preview.shortfalls.length > 0 && <div className="notice warning">

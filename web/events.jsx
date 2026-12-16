@@ -47,7 +47,7 @@ function EventSchedule({ event }) {
     {error ? <div role="alert">{error} <button onClick={refresh}>Retry</button></div>
       : busy || !data ? <Loading>{busy?'Generating schedule…':'Opening schedule…'}</Loading>
       : !schedule ? <div className="panel"><h2>Judging schedule</h2>
-        <p>Assign up to {event.reviews} distinct judges per team between {event.start} and {event.end}.</p>
+        <p>Match each team with up to {event.reviews} different judges from {event.start} to {event.end}.</p>
         <div className="actions"><button className="primary" onClick={generate}>Generate schedule</button></div></div>
       : <>
         <Stats event={event} schedule={schedule}/>
@@ -111,18 +111,18 @@ function NewEvent({example}) {
     } catch (error) { setProblem(error.message); }
     finally { setBusy(false); }
   }
-  return <main className="events"><div className="intro"><a href="#events">← Events</a><h1>Create event</h1></div>
-    {example && <p className="notice">To reproduce the benchmark, save this draft, generate its schedule and simulate judge departures at 14:15.</p>}
+  return <main className="events"><div className="intro"><a href="#events">← Events</a><h1>Create event</h1><p>Set the judging window, then add your teams and judges.</p></div>
+    {example && <p className="notice">This draft includes eight teams and four judges. Save it and generate the schedule to test a departure at 14:15.</p>}
     <form onSubmit={save}><fieldset disabled={busy} className="event-fields">
-      <section className="panel"><h2><Icon name="calendar"/> Event details</h2><div className="form-grid">
+      <section className="panel"><h2><span>01</span> Event details</h2><div className="form-grid">
         <label className="wide">Event name<input required maxLength={120} value={form.name} onChange={e => update('name', e.target.value)}/></label>
         {[['date','Date','date'],['start','Judging starts','time'],['end','Judging deadline','time'],['minutes','Minutes per visit','number'],['reviews','Reviews per team','number']].map(([key,label,type]) =>
           <label key={key}>{label}<input required type={type} min={type === 'number' ? 1 : undefined} value={form[key]}
             onChange={e => update(key, type === 'number' && e.target.value ? Number(e.target.value) : e.target.value)}/></label>)}
       </div></section>
-      <section className="panel"><h2><Icon name="users"/> Teams and judges</h2>
+      <section className="panel"><h2><span>02</span> Teams and judges</h2>
         <div className="form-grid"><label>Role<select value={draft.type} onChange={e => setDraft({type:e.target.value,name:draft.name,from:'',until:''})}><option value="team">Team</option><option value="judge">Judge</option></select></label>
-          <label>Roster name<input maxLength={120} value={draft.name} onChange={e => setDraft({...draft,name:e.target.value})}/></label>
+          <label>{draft.type === 'team' ? 'Team name' : 'Judge name'}<input maxLength={120} value={draft.name} onChange={e => setDraft({...draft,name:e.target.value})}/></label>
           {draft.type === 'judge' && [['from','Available from',form.start],['until','Available until',form.end]].map(([key,label,fallback]) =>
             <label key={key}>{label}<input type="time" value={draft[key] || fallback} onChange={e => setDraft({...draft,[key]:e.target.value})}/></label>)}</div>
         <div className="actions"><button type="button" onClick={addRow}><Icon name="plus" size={16}/>Add row</button><label className="upload">Import CSV<input type="file" accept=".csv,text/csv" onChange={upload}/></label><a href={template} download="thirdpass-roster.csv">Download CSV template</a></div>

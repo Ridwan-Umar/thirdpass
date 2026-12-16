@@ -1,35 +1,6 @@
 import React, { useState } from 'react';
 import { Badge, Icon, Progress, dateLabel } from './ui.jsx';
 
-function illustrationCard(x,y,angle,color,initial,offset) {
-  return <g transform={'translate('+x+' '+y+') rotate('+angle+' 95 24)'}>
-    <rect x="0" y="0" width="190" height="49" rx="11" fill="white" stroke="#e1dffc"/>
-    <circle cx="25" cy="24" r="15" fill={color}/>
-    <text x="25" y="29" textAnchor="middle" fill="#293059" fontSize="13" fontWeight="700">{initial}</text>
-    <rect x="50" y="15" width={offset} height="6" rx="3" fill="#67648b"/>
-    <rect x="50" y="28" width="50" height="5" rx="2.5" fill="#d9daee"/>
-    <rect x="141" y="16" width="35" height="17" rx="5" fill={color}/>
-  </g>;
-}
-
-function ScheduleArt() {
-  return <svg className="schedule-art" viewBox="0 0 430 210" aria-hidden="true">
-    <defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.1" fill="#a29af3"/></pattern></defs>
-    <rect width="430" height="210" fill="url(#dots)" opacity=".5"/>
-    <g fill="none" stroke="#9084ec" strokeWidth="2" strokeDasharray="4 4">
-      <path d="M20 149h30q25 0 25-25V74q0-19 23-19h276M225 165h112q25 0 25-25v-24q0-15 30-15h38"/>
-    </g>
-    <g style={{filter:'drop-shadow(0px 6px 7px #4d449221)'}}>
-      {illustrationCard(105,23,-6,'#d8d3ff','A',64)}
-      {illustrationCard(140,80,-6,'#ffdfba','K',75)}
-      {illustrationCard(102,139,-6,'#abeede','N',56)}
-      <circle cx="329" cy="134" r="23" fill="#5545d8" stroke="#fff" strokeWidth="4"/>
-      <path d="M320 134l6 6 12-13" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    </g>
-  </svg>;
-}
-
 function status(e) {
   if (!e.scheduled) return 'Draft';
   if (e.completed === e.teams*e.reviews) return 'Complete';
@@ -42,7 +13,7 @@ export function Library({events}) {
   const [filter,setFilter] = useState('');
   const shown = events.filter(e=>(!filter || status(e)===filter) && e.name.toLowerCase().includes(term.trim().toLowerCase()));
   return <main className="events library">
-    <div className="intro split"><div><h1>Your events</h1><p>Plan judging sessions and track every review.</p></div>
+    <div className="intro split"><div><h1>Your events</h1><p>Choose an event to open its roster, schedule and private links.</p></div>
       <a className="primary" href="#events/new"><Icon name="plus"/>Create event</a></div>
     {events.length ? <section className="stats overview" aria-label="Event overview">
       {[
@@ -55,11 +26,11 @@ export function Library({events}) {
       </div>)}
     </section> : <section className="demo-banner">
       <div><div className="kicker"><Icon name="play" size={16}/> Interactive demo</div>
-        <h2>A judge leaves halfway through.</h2>
-        <p>See how four changes keep all eight teams on schedule.</p>
+        <h2>What if a judge leaves early?</h2>
+        <p>Move four visits to keep eight teams on schedule.</p>
         <a className="primary" href="#demo">Explore demo <Icon name="arrow" size={16}/></a>
       </div>
-      <ScheduleArt/>
+      <img className="schedule-art" src="/calendar.webp" alt=""/>
     </section>}
     <div className="split tools"><h2>Saved events <span className="counter">{events.length}</span></h2>
       {events.length>0 && <div className="filters"><label className="search"><Icon name="search"/>
@@ -79,7 +50,7 @@ export function Library({events}) {
       </a>;
     })}</div> : <section className="panel empty">{events.length ?
       <>No matching events. <button onClick={()=>{setTerm('');setFilter('');}}>Clear filters</button></> :
-      <><Icon name="calendar" size={30}/><h3>No events yet</h3><p>Create an event with your own roster or try the eight-team example below.</p></>}</section>}
+      <><Icon name="calendar" size={30}/><h3>No events yet</h3><p>Add your own teams and judges, or start from the sample roster.</p></>}</section>}
     <a className="benchmark" href="#events/example"><Icon name="lab" size={16}/>Try the 8-team benchmark<Icon name="arrow" size={15}/></a>
   </main>;
 }
