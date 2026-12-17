@@ -34,7 +34,8 @@ test('landing page runs locally, carries counts into the builder and keeps the f
     await expect(page.getByRole('slider',{name:'Teams'})).toHaveValue('9');
     await expect(page.getByRole('slider',{name:'Judges'})).toHaveValue('2');
     await expect(page.locator('.notice')).toContainText('18 of 27');
-    expect(api).toEqual([]);
+    // Navigation checks the account, but the public builder works with no database.
+    expect(api).toEqual([server.organizer+'/api/events/auth/session']);
     await page.goto(server.organizer+'/#signup');
     await expect(page.getByRole('heading',{name:'Create an account'})).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('temporarily unavailable');
@@ -42,6 +43,53 @@ test('landing page runs locally, carries counts into the builder and keeps the f
     await page.getByRole('button',{name:'Sign in'}).click();
     await page.setViewportSize({width:1280,height:850});
     await screen(page,'login');
+  } finally {await server.stop();}
+});
+
+test('homepage restores the organizer and handles the profile menu on phones and desktop',async ({page})=>{
+  const server=await startTestServer('');
+  const user={id:'123',name:'Alexandria Verma',email:'alexandria@example.test'};
+  let signedIn=true;
+  await page.route('**/api/events/auth/session',route=>route.fulfill(signedIn ?
+    {json:{user}} : {status:401,json:{error:'Please sign in'}}));
+  await page.route('**/api/events/auth/logout',route=>{
+    expect(route.request().method()).toBe('POST');
+    signedIn=false;
+    return route.fulfill({status:204});
+  });
+  try {
+    await page.goto(server.organizer);
+    const profile=page.getByRole('button',{name:'Profile for '+user.name});
+    const dashboard=page.getByRole('link',{name:'Dashboard',exact:true});
+    const panel=page.locator('#profile-panel');
+    await expect(profile).toBeVisible();
+    await expect(page.getByRole('link',{name:'Sign in'})).toHaveCount(0);
+    await expect(page.getByRole('link',{name:'Create an event'})).toHaveAttribute('href','#events/new');
+    for(const width of [1440,1121,861,390,320]){
+      await page.setViewportSize({width,height:844});
+      await expect(dashboard).toBeInViewport({ratio:1});
+      await profile.click();
+      await expect(panel).toBeInViewport({ratio:1});
+      await expect(panel).toContainText(user.name);
+      await expect(panel).toContainText(user.email);
+      await expect(panel.getByRole('link',{name:'My events'})).toHaveAttribute('href','#events');
+      await screen(page,'profile-'+width);
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(profile).toBeFocused();
+    }
+    const menu=page.getByRole('button',{name:'Site menu'});
+    await profile.click();
+    await menu.click();
+    await expect(panel).toBeHidden();
+    await profile.click();
+    await expect(menu).toHaveAttribute('aria-expanded','false');
+    await panel.getByRole('button',{name:'Sign out'}).click();
+    await expect(page.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
+    await expect(page).toHaveURL(server.organizer+'/');
+    await page.reload();
+    await expect(page.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
+    await expect(profile).toHaveCount(0);
   } finally {await server.stop();}
 });
 

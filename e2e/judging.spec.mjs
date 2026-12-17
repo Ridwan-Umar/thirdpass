@@ -111,6 +111,15 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await button('Create account').click();
+    await expect(page.locator('.library')).toBeVisible();
+    await page.locator('.bar a[href="#home"]').click();
+    await page.getByRole('link',{name:'Dashboard'}).click();
+    await expect(page.locator('.library')).toBeVisible();
+    await page.locator('.bar a[href="#home"]').click();
+    await page.reload();
+    await button('Profile for Aarav Sen').click();
+    await expect(page.locator('#profile-panel')).toContainText(email);
+    await page.getByRole('link',{name:'My events'}).click();
     await page.getByRole('link',{name:'Try the 8-team benchmark'}).click();
     await page.getByLabel('Event name').fill('Campus Innovation Expo');
     await page.getByLabel('Date',{exact:true}).fill('2027-01-17');
@@ -181,6 +190,14 @@ test('organizer, judge and team stay in sync through recovery', async ({page,con
     await page.locator('.event-card').click();
     await expect(page.locator('.visit-list')).toBeVisible();
     await fits(page);
+    // A logout from the landing page should also close the workspace in another tab.
+    const home = await context.newPage();
+    await home.goto(server.organizer);
+    await home.getByRole('button',{name:'Profile for Aarav Sen'}).click();
+    await home.getByRole('button',{name:'Sign out'}).click();
+    await expect(home.getByRole('link',{name:'Sign in',exact:true})).toBeVisible();
+    await expect(button('Sign in')).toBeVisible();
+    await expect(page.locator('.visit-list')).toHaveCount(0);
   } finally {
     // Close all three browser clients before tearing down their WebSocket listeners.
     await Promise.all(context.pages().map(tab=>tab.close()));

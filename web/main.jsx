@@ -24,13 +24,13 @@ function App() {
   const previewRole = route==='demo/judge'?'Judge':route==='demo/participant'?'Participant':undefined;
   const demo = route==='demo' || !!previewRole || custom || finalRound;
   const home = ['', 'home', ...anchors].includes(route);
-  const account = useAccount(!portal && !demo && !home);
+  const account = useAccount(!portal && !demo, home);
   useEffect(()=>{
     if (portal) return;
     document.title = 'ThirdPass · '+(home?'Hackathon judging scheduler':demo?'Interactive demo':'Organizer workspace');
   },[home,demo,portal]);
   if (portal) return <Portal route={route}/>;
-  if (home) return <Landing route={route}/>;
+  if (home) return <Landing route={route} account={account}/>;
   const {user} = account;
   return <><header><div className="bar"><a href="#home"><Brand/></a>
     <nav aria-label="Organizer workspace">

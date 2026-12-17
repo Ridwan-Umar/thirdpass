@@ -1,6 +1,7 @@
 import React from 'react';
 
 const paths = {
+  logout:'M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5',
   moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   menu:'M3 6h18M3 12h18M3 18h18', close:'M5 5l14 14M19 5 5 19', minus:'M5 12h14',

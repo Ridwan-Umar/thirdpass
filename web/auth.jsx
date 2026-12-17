@@ -4,7 +4,7 @@ import { Icon } from './ui.jsx';
 const endpoint = '/api/events/auth/';
 const channel = typeof BroadcastChannel==='function' ? new BroadcastChannel('thirdpass-account') : null;
 
-export function useAccount(enabled) {
+export function useAccount(enabled, home) {
   const [user,setUser] = useState();
   const [error,setError] = useState('');
   const [canRetry,setCanRetry] = useState(false);
@@ -30,7 +30,7 @@ export function useAccount(enabled) {
       setError('');
       if (!checking) {
         channel?.postMessage('changed');
-        if (action==='logout') location.hash='events';
+        if (action==='logout' && !home) location.hash='events';
       }
     } catch (err) {
       if (id!==sequence.current) return;
@@ -48,13 +48,17 @@ export function useAccount(enabled) {
     check();
     window.addEventListener('focus',check);
     channel?.addEventListener('message',check);
-    const timer = setInterval(check,60000);
     return ()=>{
-      clearInterval(timer);
       window.removeEventListener('focus',check);
       channel?.removeEventListener('message',check);
     };
-  },[enabled]);
+  },[enabled,home]);
+  // Avoid keeping the API awake for visitors browsing the public homepage.
+  useEffect(()=>{
+    if (!enabled || (home && !user)) return;
+    const timer = setInterval(()=>update(),60000);
+    return ()=>clearInterval(timer);
+  },[enabled,home,user?.id]);
   return {user,busy,error,canRetry,update,clear:()=>setError('')};
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Brand, Icon } from './ui.jsx';
 import { fixture } from '../examples/benchmark.mjs';
 import { Scene } from './scene.jsx';
@@ -62,7 +62,53 @@ const questions=[
   ['Can I move visits after judging starts?',<>Yes. Preview the changes before you publish. Completed reviews stay put, and teams still meet a different judge each time. You can <a href="#demo">try a repair</a> with eight teams and four judges.</>]
 ];
 
-export function Landing({route}) {
+function HomeAccount({account,closeNav}) {
+  const {user,busy,error}=account;
+  const [expanded,setExpanded]=useState(false);
+  const trigger=useRef(null);
+  const profile=useRef(null);
+  useEffect(()=>{
+    if (!expanded) return;
+    function dismiss(e) {
+      if (!profile.current?.contains(e.target)) setExpanded(false);
+    }
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('focusin',dismiss);
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('focusin',dismiss);
+    };
+  },[expanded]);
+  return <>
+    <a className="dashboard-link" href="#events"><Icon name="events" size={16}/>Dashboard</a>
+    <div ref={profile} className="home-profile" onKeyDown={e=>{
+      if (e.key==='Escape' && expanded) {
+        setExpanded(false);
+        trigger.current.focus();
+      }
+    }}>
+      <button ref={trigger} className="profile-toggle" aria-label={'Profile for '+user.name}
+        aria-expanded={expanded} aria-controls="profile-panel" onClick={()=>{
+          closeNav();
+          setExpanded(!expanded);
+        }}>
+        <span aria-hidden="true">{Array.from(user.name)[0].toUpperCase()}</span>
+        <b>{user.name.split(' ')[0]}</b><Icon name="right" size={15}/>
+      </button>
+      <div className="profile-panel" id="profile-panel" hidden={!expanded}>
+        <div><strong>{user.name}</strong><small>{user.email}</small></div>
+        <a href="#events"><Icon name="calendar"/>My events</a>
+        <button disabled={busy} onClick={()=>account.update('logout')}>
+          <Icon name="logout"/>{busy?'Signing out…':'Sign out'}
+        </button>
+        {error && <div role="alert">{error}</div>}
+      </div>
+    </div>
+  </>;
+}
+
+export function Landing({route,account}) {
+  const {user}=account;
   const [open,setOpen]=useState(false);
   useEffect(()=>{
     document.getElementById(route)?.scrollIntoView();
@@ -77,8 +123,11 @@ export function Landing({route}) {
             <a href="#how">How it works</a><a href="#builder">Schedule builder</a><a href="#roles">Roles</a><a href="#faq">FAQ</a>
           </nav>
           <div className="home-actions">
-            <a href="#events">Sign in</a>
-            <a href="#signup"><i><Icon name="right" size={15}/></i>Get started</a>
+            {user ? <HomeAccount key={user.id} account={account} closeNav={()=>setOpen(false)}/> :
+              user===undefined ? <a href="#events">Open workspace</a> : <>
+                <a href="#events">Sign in</a>
+                <a className="get-started" href="#signup"><i><Icon name="right" size={15}/></i>Get started</a>
+              </>}
             <button className="menu" aria-label="Site menu" aria-expanded={open} aria-controls="home-nav" onClick={()=>setOpen(!open)}><Icon name={open?'close':'menu'}/></button>
           </div>
         </header>
@@ -107,9 +156,9 @@ export function Landing({route}) {
       </section>
       <section className="closing">
         <h2>Set up your event.</h2>
-        <a className="primary" href="#signup">Create an event <Icon name="arrow"/></a>
+        <a className="primary" href={user?'#events/new':'#signup'}>Create an event <Icon name="arrow"/></a>
       </section>
     </main>
-    <footer><a href="#home"><Brand/></a><a href="#demo">Interactive demo</a><a href="#events">Organizer sign-in</a></footer>
+    <footer><a href="#home"><Brand/></a><a href="#demo">Interactive demo</a><a href="#events">{user===null?'Organizer sign-in':'Organizer workspace'}</a></footer>
   </div>;
 }
